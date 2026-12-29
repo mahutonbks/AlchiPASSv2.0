@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
+import { WebPushError } from 'web-push'
 import { migrer, ouvrirDb, type Db } from '../../core/db.ts'
 import { creerServices, type Services } from '../../services.ts'
 import type { ActeurSalarie } from '../auth/service.ts'
@@ -92,4 +93,28 @@ test('écarts d’un poste de nuit', () => {
   a('22:00'); s.pointages.pointer(collecteur, { type: 'ARRIVEE', epi: EPI })
   a('06:00', '2026-03-10'); s.pointages.pointer(collecteur, { type: 'DEPART' })
   assert.deepEqual(s.planning.ecarts({ du: LUNDI, au: '2026-03-10' }).filter((e) => e.salarieId === 1), [])
+})
+
+test('push : envoyé une fois, aux téléphones abonnés, et oublié si désinstallé', async () => {
+  const recus: string[] = []
+  let statutHttp: number | undefined
+  const services = creerServices(db, () => maintenant, {
+    contact: 'mailto:test@exemple.fr',
+    envoi: async ({ endpoint }, contenu, cles) => {
+      if (statutHttp) throw new WebPushError('refusé', statutHttp, {}, '', endpoint)
+      recus.push(`${endpoint} ${JSON.parse(contenu).type} ${cles.publicKey === services.push.clePublique()}`)
+    },
+  })
+  const envoyer = async () => {
+    services.notifications.planifier()
+    await services.push.envoyer(services.notifications.aPousser())
+  }
+  services.push.abonner(1, { endpoint: 'https://fcm.googleapis.com/x', keys: { p256dh: 'p', auth: 'a' } })
+  a('07:50'); await envoyer(); await envoyer()
+  assert.deepEqual(recus, ['https://fcm.googleapis.com/x RAPPEL_ARRIVEE true'])
+
+  statutHttp = 410
+  a('07:50', '2026-03-10'); await envoyer()
+  assert.equal(db.prepare('SELECT 1 FROM abonnements_push').get(), undefined)
+  assert.equal(s.push.clePublique(), null, 'désactivé sans contact')
 })

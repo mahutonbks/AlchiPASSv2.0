@@ -13,8 +13,10 @@
     "dev": "npm run dev -w @alchipass/server",
     "creer-admin": "npm run creer-admin -w @alchipass/server --",
     "dev:admin": "npm run dev -w @alchipass/admin",
-    "build": "npm run build -w @alchipass/admin",
-    "typecheck": "tsc -p apps/server && tsc -p apps/admin",
+    "dev:mobile": "npm run dev -w @alchipass/mobile",
+    "demo": "npm run demo -w @alchipass/server",
+    "build": "npm run build -w @alchipass/admin && npm run build -w @alchipass/mobile",
+    "typecheck": "tsc -p apps/server && tsc -p apps/admin && tsc -p apps/mobile",
     "test": "npm test -w @alchipass/server"
   },
   "devDependencies": {

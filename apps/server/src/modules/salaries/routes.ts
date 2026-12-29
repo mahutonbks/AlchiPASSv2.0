@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { exigerRole } from '../auth/middleware.ts'
+import { exigerActeur, exigerRole } from '../auth/middleware.ts'
 import type { SalariesService } from './service.ts'
 
 const params = z.object({ id: z.coerce.number().int().positive() })
@@ -34,6 +34,10 @@ export function routesSites(service: SalariesService): Router {
 
 export function routesSalaries(service: SalariesService): Router {
   const r = Router()
+  r.get('/moi', (_req, res) => {
+    res.json(service.profil(exigerActeur(res, 'SALARIE').salarieId))
+  })
+
   r.use(exigerRole('ADMIN', 'RH'))
 
   r.get('/', (_req, res) => {

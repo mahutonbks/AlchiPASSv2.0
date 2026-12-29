@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { api, useDonnees } from '../api.ts'
-import { Carte, Champ, Dialogue, Erreur, Formulaire, Tableau, useAction } from '../composants.tsx'
-import { ajouterJours, aujourdhui, dateCourte, lundiDe, nommer } from '../format.ts'
-import type { JourPlanning, Nature, Pause, Salarie } from '../types.ts'
+import { api, useDonnees } from '@alchipass/commun/api.ts'
+import { Carte, Champ, Dialogue, Erreur, Formulaire, Tableau, useAction } from '@alchipass/commun/composants.tsx'
+import { ajouterJours, aujourdhui, dateCourte, lundiDe, nommer } from '@alchipass/commun/format.ts'
+import type { JourPlanning, Nature, Pause, Salarie } from '@alchipass/commun/types.ts'
 
 const NATURES: Record<Nature, string> = { TRAVAIL: 'Travail', CONGE: 'Congé', ABSENCE: 'Absence' }
 

@@ -1,0 +1,14 @@
+{
+  "name": "AlchiPASS",
+  "short_name": "AlchiPASS",
+  "lang": "fr",
+  "start_url": "/mobile/",
+  "scope": "/mobile/",
+  "display": "standalone",
+  "background_color": "#f4f1ea",
+  "theme_color": "#1b6e45",
+  "icons": [
+    { "src": "/mobile/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/mobile/icone-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

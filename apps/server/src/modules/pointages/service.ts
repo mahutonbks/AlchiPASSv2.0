@@ -6,9 +6,11 @@ import type { ActeurSalarie } from '../auth/service.ts'
 import {
   DUREE_MAX_POSTE, resumerPostes, typesPossibles, type Epi, type PointageEffectif, type TypePointage,
 } from './postes.ts'
-import { creerPointagesRepository } from './repository.ts'
+import { creerPointagesRepository, DELAI_HORS_LIGNE } from './repository.ts'
 
 export type Etat = 'ABSENT' | 'PRESENT' | 'EN_PAUSE'
+/** Envoi rejouable depuis un appareil, éventuellement longtemps après l'appui sur le bouton. */
+export type Envoi = { cle: string; ilYaMs: number }
 export type DemandePointage =
   | { type: 'ARRIVEE' | 'FIN_PAUSE'; epi: Epi }
   | { type: 'DEBUT_PAUSE' | 'DEPART' }
@@ -58,16 +60,24 @@ export function creerPointagesService(db: Db, horloge: () => number = Date.now) 
 
     posteOuvert: (salarieId: number): boolean => etat(salarieId) !== 'ABSENT',
 
-    pointer: db.transaction((salarie: ActeurSalarie, demande: DemandePointage) => {
+    pointer: db.transaction((salarie: ActeurSalarie, demande: DemandePointage, envoi?: Envoi) => {
       const { type } = demande
+      const deja = envoi && repo.parCle(envoi.cle)
+      if (deja) {
+        if (deja.salarieId !== salarie.salarieId) throw new ErreurHttp(409, 'Envoi déjà utilisé')
+        return { id: deja.id, type: deja.type, horodatage: new Date(deja.horodatage).toISOString() }
+      }
       if (!autorise(salarie, type)) throw new ErreurHttp(403, 'Ce pointage se fait sur une borne')
-      const horodatage = horloge()
-      if (!suivants(salarie.salarieId, horodatage).includes(type)) {
+      const recuLe = horloge()
+      const horodatage = envoi && envoi.ilYaMs >= DELAI_HORS_LIGNE ? recuLe - envoi.ilYaMs : recuLe
+      const plusRecents = repo.effectifs(salarie.salarieId, horodatage + 1, recuLe + 1)
+      if (plusRecents.length > 0 || !suivants(salarie.salarieId, horodatage).includes(type)) {
         throw new ErreurHttp(409, 'Ce pointage ne suit pas le précédent')
       }
       const { salarieId, siteId, borneId } = salarie
       const id = repo.inserer({
         salarieId, siteId, borneId, type, horodatage, epi: 'epi' in demande ? demande.epi : null,
+        envoi: envoi ? { cle: envoi.cle, recuLe } : null,
       })
       return { id, type, horodatage: new Date(horodatage).toISOString() }
     }),

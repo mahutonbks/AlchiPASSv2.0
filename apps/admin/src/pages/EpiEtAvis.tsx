@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { api, useDonnees } from '../api.ts'
-import { Carte, Champ, ChoixPeriode, Dialogue, Erreur, Formulaire, Pastille, Tableau, useAction } from '../composants.tsx'
-import { ajouterJours, aujourdhui, dateCourte, EQUIPEMENTS, instant, LIBELLE_POINTAGE, listerEpi, nommer } from '../format.ts'
-import type { Avis, EpiManquant, Salarie, Signalement } from '../types.ts'
+import { api, useDonnees } from '@alchipass/commun/api.ts'
+import { Carte, Champ, ChoixPeriode, Dialogue, Erreur, Formulaire, Pastille, Tableau, useAction } from '@alchipass/commun/composants.tsx'
+import { ajouterJours, aujourdhui, dateCourte, EQUIPEMENTS, instant, LIBELLE_POINTAGE, listerEpi, nommer } from '@alchipass/commun/format.ts'
+import type { Avis, EpiManquant, Salarie, Signalement } from '@alchipass/commun/types.ts'
 
 export function EpiEtAvis() {
   const salaries = useDonnees<Salarie[]>('/salaries')

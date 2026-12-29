@@ -10,6 +10,7 @@ export type DonneesSalarie = {
   actif: boolean
 }
 export type Salarie = DonneesSalarie & { id: number }
+export type Profil = { id: number; prenom: string; nom: string; site: string }
 type LigneSalarie = Omit<Salarie, 'actif'> & { actif: number }
 
 export function creerSalariesRepository(db: Db) {
@@ -19,6 +20,8 @@ export function creerSalariesRepository(db: Db) {
   const salaries = db.prepare<[], LigneSalarie>(`
     SELECT id, nom, prenom, fonction, site_id AS siteId, heures_hebdo AS heuresHebdo, actif
     FROM salaries ORDER BY nom, prenom, id`)
+  const profil = db.prepare<[number], Profil>(`
+    SELECT s.id, s.prenom, s.nom, si.nom AS site FROM salaries s JOIN sites si ON si.id = s.site_id WHERE s.id = ?`)
   const actif = db.prepare<[number]>('SELECT 1 FROM salaries WHERE id = ? AND actif = 1')
   const inserer = db.prepare(`
     INSERT INTO salaries (nom, prenom, fonction, site_id, heures_hebdo, actif)
@@ -33,6 +36,7 @@ export function creerSalariesRepository(db: Db) {
     insererSite: (nom: string) => Number(insererSite.run(nom).lastInsertRowid),
     renommerSite: (id: number, nom: string) => renommerSite.run(nom, id).changes > 0,
     salaries: (): Salarie[] => salaries.all().map((s) => ({ ...s, actif: s.actif === 1 })),
+    profil: (id: number) => profil.get(id),
     estActif: (id: number) => actif.get(id) !== undefined,
     inserer: (s: DonneesSalarie) => Number(inserer.run({ ...s, actif: Number(s.actif) }).lastInsertRowid),
     modifier: (id: number, s: DonneesSalarie) => modifier.run({ ...s, actif: Number(s.actif), id }).changes > 0,

@@ -19,6 +19,7 @@ export type Pointage = {
   type: TypePointage
   horodatage: string
   epi: Epi | null
+  horsLigne: boolean
 }
 export type Poste = {
   jour: string

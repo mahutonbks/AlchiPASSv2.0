@@ -10,8 +10,9 @@ Node 24 ou plus (TypeScript exécuté directement, sans build).
 npm install
 npm run dev        # http://127.0.0.1:3000/api/sante
 npm run creer-admin -- <identifiant>   # crée l'administrateur, ou réinitialise son mot de passe
-npm run build      # interface admin, servie sur http://localhost:3000/admin/
-npm run dev:admin  # interface admin en développement (le serveur doit tourner)
+npm run demo       # simulation : sites réels, 8 salariés fictifs, 2 semaines de pointages (base sans salarié)
+npm run build      # interfaces, servies sur http://localhost:3000/admin/ et /mobile/
+npm run dev:admin  # ou dev:mobile : interface en développement (le serveur doit tourner)
 npm run typecheck
 npm test
 ```
@@ -28,7 +29,7 @@ Configuration : copier `apps/server/.env.example` en `apps/server/.env`.
 - Toute route est refusée par défaut, sauf `/api/sante` et la connexion.
 - Un pointage n'est jamais modifié ni supprimé : les corrections sont des lignes tracées à part.
 - Les jours sont calculés en `Europe/Paris`.
-- Aucune donnée, aucun mot de passe ni PIN n'est repris de la v1.
+- Aucune donnée, aucun mot de passe ni PIN n'est repris de la v1, sauf le nom des trois sites.
 
 ## Authentification
 
@@ -41,7 +42,9 @@ Configuration : copier `apps/server/.env.example` en `apps/server/.env`.
 
 ## Pointages
 
-- Enchaînement imposé : arrivée, pauses (début puis fin), départ. L'heure est celle du serveur.
+- Enchaînement imposé : arrivée, pauses (début puis fin), départ. L'heure est celle du serveur, sauf
+  pour un pointage fait hors ligne : le téléphone indique depuis combien de temps il attend (16 h au
+  plus), et il est marqué « hors ligne » pour les RH.
 - Sur une borne, tout est possible. À distance : début et fin de pause des collecteurs uniquement.
 - Un poste compte pour le jour de son arrivée, même s'il passe minuit. Au-delà de 16 h sans
   départ, il est signalé en anomalie et le salarié peut de nouveau pointer son arrivée.
@@ -79,6 +82,15 @@ Configuration : copier `apps/server/.env.example` en `apps/server/.env`.
   de pause et au départ pour les collecteurs ; demande d'avis pour tous. Les opérateurs n'ont pas de rappel : ils
   ne se connectent que sur une borne.
 
+## Application mobile
+
+- Page web installable (`/mobile/`), réservée aux collecteurs. Elle exige HTTPS, sauf sur `localhost`.
+- Sans réseau, elle s'ouvre et garde les pauses pointées, puis les envoie dans l'ordre au retour du réseau.
+  Chaque envoi porte une clé unique : le renvoyer ne crée pas de doublon.
+- Rappels sur téléphone : définir `CONTACT_PUSH` dans `.env`. Sur iPhone, l'application doit d'abord être
+  ajoutée à l'écran d'accueil. Les messages passent, chiffrés, par Google, Apple ou Mozilla.
+- `apps/commun` contient le code partagé par les interfaces.
+
 ## Migrations
 
 `apps/server/src/migrations/NNN_nom.sql`, numérotées sans trou et appliquées au démarrage.
@@ -95,6 +107,7 @@ Ne jamais modifier une migration déjà déployée : en ajouter une.
   - [x] Planning, signalements
   - [x] Avis de fin de journée, écarts avec le planning, notifications dans l'application
   - [x] Interface admin
-  - [ ] Interfaces kiosque et mobile hors ligne, notifications push sur téléphone
+  - [x] Application mobile des collecteurs, hors ligne, avec notifications push
+  - [ ] Interface kiosque
 - [ ] 5. Borne Python avec file d'attente locale
 - [ ] 6. Déploiement et sauvegardes

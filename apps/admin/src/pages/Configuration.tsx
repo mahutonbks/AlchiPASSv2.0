@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { api, useDonnees } from '../api.ts'
+import { api, useDonnees } from '@alchipass/commun/api.ts'
 import {
   Carte, Champ, DialogueSecret, Erreur, Formulaire, Pastille, Tableau, useAction, type SecretAffiche,
-} from '../composants.tsx'
-import type { Badge, Borne, Compte, Site } from '../types.ts'
+} from '@alchipass/commun/composants.tsx'
+import type { Badge, Borne, Compte, Site } from '@alchipass/commun/types.ts'
 
 export function Configuration() {
   const sites = useDonnees<Site[]>('/sites')

@@ -1,0 +1,37 @@
+.entete {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: calc(0.75rem + env(safe-area-inset-top)) 1rem 0.75rem; background: var(--vert); color: #fff;
+}
+.entete button { background: none; border-color: rgb(255 255 255 / 0.6); }
+main { max-width: 34rem; margin: 0 auto; padding: 1.25rem 1rem calc(5.5rem + env(safe-area-inset-bottom)); }
+button { min-height: 2.75rem; }
+input:not([type='checkbox'], [type='radio']), textarea { width: 100%; min-height: 2.75rem; }
+
+nav {
+  position: fixed; inset: auto 0 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  background: var(--carte); border-top: 1px solid var(--bordure); padding-bottom: env(safe-area-inset-bottom);
+}
+nav a { padding: 1rem 0.25rem; text-align: center; color: var(--texte-doux); text-decoration: none; }
+nav a[aria-current] { color: var(--vert); font-weight: 700; box-shadow: inset 0 3px var(--vert); }
+
+.pointer { text-align: center; }
+.pointer p { margin-top: 0; font-size: 1.1rem; }
+.pointer > button { width: 100%; padding: 1.25rem; font-size: 1.25rem; }
+.bandeau { margin-top: 0; padding: 0.75rem 1rem; border-radius: 0.5rem; background: var(--orange-clair); color: var(--orange); }
+.envois { margin: 1rem 0 0; padding: 0; list-style: none; text-align: left; display: grid; gap: 0.5rem; }
+.rappel { border-left: 0.4rem solid var(--vert); }
+.rappel p { margin-top: 0; }
+.case.grande { min-height: 3rem; padding: 0 0.75rem; border: 1px solid var(--bordure); border-radius: 0.5rem; }
+.case input { width: 1.4rem; height: 1.4rem; accent-color: var(--vert); }
+.notes { display: flex; gap: 0.5rem; margin: 0; padding: 0; border: 0; }
+.notes legend { margin-bottom: 0.75rem; }
+.notes label { flex: 1; padding: 0.75rem 0; border: 1px solid var(--bordure); border-radius: 0.5rem; text-align: center; }
+.lien { margin-top: 0.5rem; width: 100%; border: 0; text-decoration: underline; }
+
+.semaine { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+.liste { margin: 0; padding: 0; list-style: none; background: var(--carte); border: 1px solid var(--bordure); border-radius: 0.9rem; }
+.liste li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.9rem 1rem; border-bottom: 1px solid var(--bordure); }
+.liste li:last-child { border-bottom: 0; }
+.liste li[aria-current] { background: var(--vert-clair); font-weight: 600; }
+.liste.simple { border: 0; }
+.liste.simple li { padding: 0.6rem 0; }

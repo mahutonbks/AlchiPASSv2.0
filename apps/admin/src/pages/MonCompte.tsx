@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { api } from '../api.ts'
-import { Carte, Champ, Formulaire } from '../composants.tsx'
+import { api } from '@alchipass/commun/api.ts'
+import { Carte, Champ, Formulaire } from '@alchipass/commun/composants.tsx'
 
 export function MonCompte() {
   const [change, setChange] = useState(false)

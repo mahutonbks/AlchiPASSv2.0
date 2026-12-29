@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentType } from 'react'
-import { api, SESSION_EXPIREE } from './api.ts'
+import { api, SESSION_EXPIREE } from '@alchipass/commun/api.ts'
 import { Casques } from './pages/Casques.tsx'
 import { Configuration } from './pages/Configuration.tsx'
 import { Connexion } from './pages/Connexion.tsx'

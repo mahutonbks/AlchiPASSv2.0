@@ -1,5 +1,5 @@
-import { api } from '../api.ts'
-import { Champ, Formulaire } from '../composants.tsx'
+import { api } from '@alchipass/commun/api.ts'
+import { Champ, Formulaire } from '@alchipass/commun/composants.tsx'
 
 export function Connexion({ connecte }: { connecte: () => Promise<void> }) {
   return (

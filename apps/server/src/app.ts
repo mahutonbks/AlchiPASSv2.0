@@ -15,7 +15,7 @@ import { routesSignalements } from './modules/signalements/routes.ts'
 import { creerServices, type Services } from './services.ts'
 
 // Produit par npm run build.
-const INTERFACE_ADMIN = path.join(import.meta.dirname, '..', '..', 'admin', 'dist')
+const interfaceWeb = (nom: string) => express.static(path.join(import.meta.dirname, '..', '..', nom, 'dist'))
 
 const gererErreur: ErrorRequestHandler = (err, _req, res, next) => {
   if (res.headersSent) return next(err)
@@ -33,7 +33,7 @@ const gererErreur: ErrorRequestHandler = (err, _req, res, next) => {
 }
 
 export function creerApp(db: Db, services: Services = creerServices(db)) {
-  const { auth, salaries, pointages, casques, planning, signalements, avis, notifications } = services
+  const { auth, salaries, pointages, casques, planning, signalements, avis, notifications, push } = services
   const app = express()
   app.disable('x-powered-by')
   app.use((_req, res, next) => {
@@ -67,9 +67,10 @@ export function creerApp(db: Db, services: Services = creerServices(db)) {
   app.use('/api/planning', routesPlanning(planning))
   app.use('/api/signalements', routesSignalements(signalements))
   app.use('/api/avis', routesAvis(avis))
-  app.use('/api/notifications', routesNotifications(notifications))
+  app.use('/api/notifications', routesNotifications(notifications, push))
 
-  app.use('/admin', express.static(INTERFACE_ADMIN))
+  app.use('/admin', interfaceWeb('admin'))
+  app.use('/mobile', interfaceWeb('mobile'))
 
   app.use((_req, res) => {
     res.status(404).json({ erreur: 'Introuvable' })

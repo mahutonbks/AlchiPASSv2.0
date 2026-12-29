@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { api, useDonnees } from '../api.ts'
+import { api, useDonnees } from '@alchipass/commun/api.ts'
 import {
   Carte, Champ, Dialogue, DialogueSecret, Erreur, Formulaire, Pastille, Tableau, useAction, type SecretAffiche,
-} from '../composants.tsx'
-import { LIBELLE_FONCTION } from '../format.ts'
-import type { Salarie, Site } from '../types.ts'
+} from '@alchipass/commun/composants.tsx'
+import { LIBELLE_FONCTION } from '@alchipass/commun/format.ts'
+import type { Salarie, Site } from '@alchipass/commun/types.ts'
 
 export function Salaries() {
   const salaries = useDonnees<Salarie[]>('/salaries')

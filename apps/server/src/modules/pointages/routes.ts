@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { champsPeriode, periode, periodeValide } from '../../core/periode.ts'
 import { exigerActeur, exigerRole } from '../auth/middleware.ts'
 import type { SalariesService } from '../salaries/service.ts'
-import { TYPES } from './postes.ts'
+import { DUREE_MAX_POSTE, TYPES } from './postes.ts'
 import type { PointagesService } from './service.ts'
 
 const type = z.enum(TYPES)
@@ -13,9 +13,10 @@ const periodeSalarie = z.object({ ...champsPeriode, salarieId: z.coerce.number()
   .refine(periodeValide)
 
 const epi = z.object({ gilet: z.boolean(), bottes: z.boolean(), casque: z.boolean() })
+const envoi = z.object({ cle: z.uuid(), ilYaMs: z.number().int().min(0).max(DUREE_MAX_POSTE) }).optional()
 const corpsPointage = z.discriminatedUnion('type', [
-  z.object({ type: z.enum(['ARRIVEE', 'FIN_PAUSE']), epi }),
-  z.object({ type: z.enum(['DEBUT_PAUSE', 'DEPART']) }),
+  z.object({ type: z.enum(['ARRIVEE', 'FIN_PAUSE']), epi, envoi }),
+  z.object({ type: z.enum(['DEBUT_PAUSE', 'DEPART']), envoi }),
 ])
 const corpsCorrection = z.object({
   salarieId: id,
@@ -33,7 +34,8 @@ export function routesPointages(service: PointagesService, salaries: Pick<Salari
 
   r.post('/', (req, res) => {
     const salarie = exigerActeur(res, 'SALARIE')
-    res.status(201).json(service.pointer(salarie, corpsPointage.parse(req.body)))
+    const { envoi, ...demande } = corpsPointage.parse(req.body)
+    res.status(201).json(service.pointer(salarie, demande, envoi))
   })
 
   r.get('/possibles', (_req, res) => {

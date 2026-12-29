@@ -78,6 +78,16 @@ export function creerNotificationsService(
       }
     }),
 
+    /** Notifications à envoyer aux téléphones ; chacune n'est rendue qu'une fois. */
+    aPousser: db.transaction(() => {
+      const maintenant = horloge()
+      const nouvelles = repo.aPousser(maintenant)
+      for (const { id } of nouvelles) repo.marquerPoussee(id, maintenant)
+      return nouvelles
+        .filter((n) => n.type !== 'DEMANDE_AVIS' || !avis.existe(n.salarieId, n.cle))
+        .map(({ salarieId, type }) => ({ salarieId, type, message: MESSAGES[type] }))
+    }),
+
     enCours: (salarieId: number) =>
       repo.enCours(salarieId, horloge())
         .filter((n) => n.type !== 'DEMANDE_AVIS' || !avis.existe(salarieId, n.cle))

@@ -6,11 +6,12 @@ import { creerServices } from './services.ts'
 const config = lireConfig(process.env)
 const db = ouvrirDb(config.DB_PATH)
 const version = migrer(db)
-const services = creerServices(db)
+const services = creerServices(db, Date.now, { contact: config.CONTACT_PUSH })
 
-setInterval(() => {
+setInterval(async () => {
   try {
     services.notifications.planifier()
+    await services.push.envoyer(services.notifications.aPousser())
   } catch (err) {
     console.error('Notifications', err)
   }

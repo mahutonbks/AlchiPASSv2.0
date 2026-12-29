@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { api, useDonnees } from '../api.ts'
-import { Carte, Champ, Dialogue, Erreur, Formulaire, Pastille, Tableau, useAction } from '../composants.tsx'
-import { aujourdhui } from '../format.ts'
-import type { Attribution, Casque, Salarie } from '../types.ts'
+import { api, useDonnees } from '@alchipass/commun/api.ts'
+import { Carte, Champ, Dialogue, Erreur, Formulaire, Pastille, Tableau, useAction } from '@alchipass/commun/composants.tsx'
+import { aujourdhui } from '@alchipass/commun/format.ts'
+import type { Attribution, Casque, Salarie } from '@alchipass/commun/types.ts'
 
 const ETATS = {
   ACTIF: { ton: 'vert', texte: 'Actif' },

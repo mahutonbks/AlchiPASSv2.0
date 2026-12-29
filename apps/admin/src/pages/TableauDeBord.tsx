@@ -1,7 +1,7 @@
-import { useDonnees } from '../api.ts'
-import { Carte, Erreur, Pastille, Tableau } from '../composants.tsx'
-import { aujourdhui, decrireEcart, heure, LIBELLE_POINTAGE, listerEpi, nommer } from '../format.ts'
-import type { Ecart, EpiManquant, Presence, Salarie, Signalement, Site } from '../types.ts'
+import { useDonnees } from '@alchipass/commun/api.ts'
+import { Carte, Erreur, Pastille, Tableau } from '@alchipass/commun/composants.tsx'
+import { aujourdhui, decrireEcart, heure, LIBELLE_POINTAGE, listerEpi, nommer } from '@alchipass/commun/format.ts'
+import type { Ecart, EpiManquant, Presence, Salarie, Signalement, Site } from '@alchipass/commun/types.ts'
 
 const ETATS = {
   PRESENT: { ton: 'vert', texte: 'Sur site' },

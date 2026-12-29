@@ -74,6 +74,15 @@ test('planning : droits et validation', async () => {
     assert.equal((await appel(rh, 'GET', chemin)).status, 200, chemin)
   }
   assert.deepEqual((await appel(salarie, 'GET', '/notifications/moi')).json, [])
+  assert.deepEqual((await appel(salarie, 'GET', '/salaries/moi')).json, { id: 1, prenom: 'A', nom: 'Un', site: 'Site A' })
+  const abonner = async (endpoint: string) =>
+    (await appel(salarie, 'PUT', '/notifications/push/abonnement', { endpoint, keys: { p256dh: 'p', auth: 'a' } })).status
+  assert.equal(await abonner('https://fcm.googleapis.com/fcm/send/x'), 204)
+  assert.equal(await abonner('https://web.push.apple.com/x'), 204)
+  for (const url of [
+    'http://fcm.googleapis.com/x', 'https://127.0.0.1/x', 'https://fcm.googleapis.com.exemple.fr/x',
+    'https://fcm.googleapis.com:8443/x', 'https://fcm.googleapis.com@exemple.fr/x',
+  ]) assert.equal(await abonner(url), 400, url)
   assert.equal((await appel(salarie, 'POST', '/avis/moi', { note: 6 })).status, 400)
   assert.equal((await appel(salarie, 'POST', '/avis/moi', { note: 5 })).status, 409)
   assert.equal((await appel(rh, 'PUT', '/planning/1/2026-03-10', vide)).status, 400)

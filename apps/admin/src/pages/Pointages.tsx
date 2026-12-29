@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { api, useDonnees } from '../api.ts'
+import { api, useDonnees } from '@alchipass/commun/api.ts'
 import {
   Carte, Champ, ChoixPeriode, Dialogue, Erreur, Formulaire, Pastille, Tableau,
-} from '../composants.tsx'
+} from '@alchipass/commun/composants.tsx'
 import {
   aujourdhui, dateCourte, decrireEcart, duree, heure, instant, instantParis, jourParis, LIBELLE_POINTAGE, listerEpi,
   lundiDe,
-} from '../format.ts'
-import type { Correction, Ecart, Pointage, Poste, Salarie, TypePointage } from '../types.ts'
+} from '@alchipass/commun/format.ts'
+import type { Correction, Ecart, Pointage, Poste, Salarie, TypePointage } from '@alchipass/commun/types.ts'
 
 type Demande = { mode: 'ajouter' } | { mode: 'modifier' | 'annuler'; pointage: Pointage }
 
@@ -55,6 +55,7 @@ export function Pointages() {
                     <li key={`${p.source}-${p.id}`}>
                       <strong>{heure(p.horodatage)}</strong> {LIBELLE_POINTAGE[p.type]}
                       {p.source === 'CORRECTION' && <Pastille ton="gris">corrigé</Pastille>}
+                      {p.horsLigne && <Pastille ton="gris">hors ligne</Pastille>}
                       {p.epi && listerEpi(p.epi, false) && (
                         <Pastille ton="orange">sans {listerEpi(p.epi, false).toLowerCase()}</Pastille>
                       )}

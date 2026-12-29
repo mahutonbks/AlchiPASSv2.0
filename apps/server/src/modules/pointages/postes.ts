@@ -10,6 +10,8 @@ export type PointageEffectif = {
   horodatage: number
   /** Absent pour une pause, un départ ou une ligne ajoutée par les RH. */
   epi: Epi | null
+  /** Fait sans réseau : l'heure vient de l'appareil. */
+  horsLigne: boolean
 }
 
 /** Au-delà, un départ est considéré comme oublié. */

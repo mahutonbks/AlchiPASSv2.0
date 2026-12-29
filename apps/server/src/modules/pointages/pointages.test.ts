@@ -88,6 +88,25 @@ test('un départ oublié est signalé sans bloquer le lendemain', () => {
   assert.deepEqual(postes.map((p) => [p.enCours, p.anomalie]), [[false, true], [true, false]])
 })
 
+test('un pointage hors ligne garde son heure et ne se crée qu’une fois', () => {
+  a('2026-03-10T08:00:00+01:00'); service.pointer(surBorne, { type: 'ARRIVEE', epi: COMPLET })
+  const heure = 3_600_000
+  a('2026-03-10T14:00:00+01:00')
+  const debut = { cle: 'a', ilYaMs: 2 * heure }
+  const premier = service.pointer(mobile, { type: 'DEBUT_PAUSE' }, debut)
+  assert.equal(premier.horodatage, '2026-03-10T11:00:00.000Z')
+  a('2026-03-10T14:05:00+01:00')
+  assert.deepEqual(service.pointer(mobile, { type: 'DEBUT_PAUSE' }, debut), premier)
+  const autre = { ...mobile, salarieId: 2 }
+  assert.throws(() => service.pointer(autre, { type: 'DEBUT_PAUSE' }, debut), statut(409))
+
+  const fin = { type: 'FIN_PAUSE' as const, epi: COMPLET }
+  assert.throws(() => service.pointer(mobile, fin, { cle: 'b', ilYaMs: 3 * heure }), statut(409), 'avant le début')
+  service.pointer(mobile, fin, { cle: 'c', ilYaMs: 500 })
+  assert.equal(service.postes(1, JOUR)[0]?.minutesPause, 125)
+  assert.deepEqual(service.postes(1, JOUR)[0]?.pointages.map((p) => p.horsLigne), [false, true, false])
+})
+
 test('un EPI manquant est signalé sans bloquer, même après annulation du pointage', () => {
   a('2026-03-10T08:00:00+01:00')
   service.pointer(surBorne, { type: 'ARRIVEE', epi: COMPLET })
@@ -178,6 +197,8 @@ test('routes : droits et validation', async (t) => {
   assert.equal((await appel(borne, 'POST', '/', { type: 'ARRIVEE', epi: COMPLET })).status, 201)
   assert.equal((await appel(distant, 'POST', '/', { type: 'DEBUT_PAUSE' })).status, 201)
   assert.equal((await appel(distant, 'POST', '/', { type: 'FIN_PAUSE' })).status, 400)
+  const envoi = { cle: crypto.randomUUID(), ilYaMs: 17 * 3_600_000 }
+  assert.equal((await appel(distant, 'POST', '/', { type: 'FIN_PAUSE', epi: COMPLET, envoi })).status, 400)
   assert.equal((await appel(distant, 'GET', `/epi-manquants?${periode}`)).status, 403)
   assert.deepEqual((await appel(rh, 'GET', `/epi-manquants?${periode}`)).json, [])
   assert.deepEqual((await appel(distant, 'GET', '/possibles')).json, ['FIN_PAUSE'])
