@@ -2,11 +2,14 @@ import { jourParis } from '../../core/dates.ts'
 
 export const TYPES = ['ARRIVEE', 'DEBUT_PAUSE', 'FIN_PAUSE', 'DEPART'] as const
 export type TypePointage = (typeof TYPES)[number]
+export type Epi = { gilet: boolean; bottes: boolean; casque: boolean }
 export type PointageEffectif = {
   source: 'POINTAGE' | 'CORRECTION'
   id: number
   type: TypePointage
   horodatage: number
+  /** Absent pour une pause, un départ ou une ligne ajoutée par les RH. */
+  epi: Epi | null
 }
 
 /** Au-delà, un départ est considéré comme oublié. */

@@ -12,6 +12,7 @@ const surBorne: ActeurSalarie = {
   role: 'SALARIE', accesId: 2, salarieId: 1, fonction: 'COLLECTEUR', siteId: 1, borneId: 1,
 }
 const mobile: ActeurSalarie = { ...surBorne, borneId: null }
+const COMPLET = { gilet: true, bottes: true, casque: true }
 const RH = 1
 const JOUR = { du: '2026-03-10', au: '2026-03-10' }
 
@@ -35,10 +36,10 @@ beforeEach(() => {
 })
 
 function journee() {
-  a('2026-03-10T08:00:00+01:00'); service.pointer(surBorne, 'ARRIVEE')
-  a('2026-03-10T12:00:00+01:00'); service.pointer(mobile, 'DEBUT_PAUSE')
-  a('2026-03-10T12:30:00+01:00'); service.pointer(mobile, 'FIN_PAUSE')
-  a('2026-03-10T16:00:00+01:00'); service.pointer(surBorne, 'DEPART')
+  a('2026-03-10T08:00:00+01:00'); service.pointer(surBorne, { type: 'ARRIVEE', epi: COMPLET })
+  a('2026-03-10T12:00:00+01:00'); service.pointer(mobile, { type: 'DEBUT_PAUSE' })
+  a('2026-03-10T12:30:00+01:00'); service.pointer(mobile, { type: 'FIN_PAUSE', epi: COMPLET })
+  a('2026-03-10T16:00:00+01:00'); service.pointer(surBorne, { type: 'DEPART' })
 }
 
 test('journée complète avec pause à distance', () => {
@@ -53,38 +54,51 @@ test('journée complète avec pause à distance', () => {
 
 test('à distance, un collecteur ne pointe que ses pauses', () => {
   a('2026-03-10T08:00:00+01:00')
-  assert.throws(() => service.pointer(mobile, 'ARRIVEE'), statut(403))
+  assert.throws(() => service.pointer(mobile, { type: 'ARRIVEE', epi: COMPLET }), statut(403))
   assert.deepEqual(service.possibles(mobile), [])
-  service.pointer(surBorne, 'ARRIVEE')
-  assert.throws(() => service.pointer(mobile, 'DEPART'), statut(403))
+  service.pointer(surBorne, { type: 'ARRIVEE', epi: COMPLET })
+  assert.throws(() => service.pointer(mobile, { type: 'DEPART' }), statut(403))
   assert.deepEqual(service.possibles(mobile), ['DEBUT_PAUSE'])
   assert.deepEqual(service.possibles(surBorne), ['DEBUT_PAUSE', 'DEPART'])
-  assert.throws(() => service.pointer({ ...mobile, fonction: 'OPERATEUR' }, 'DEBUT_PAUSE'), statut(403))
+  assert.throws(() => service.pointer({ ...mobile, fonction: 'OPERATEUR' }, { type: 'DEBUT_PAUSE' }), statut(403))
 })
 
 test('les enchaînements incohérents sont refusés', () => {
   a('2026-03-10T08:00:00+01:00')
-  assert.throws(() => service.pointer(surBorne, 'DEPART'), statut(409))
-  assert.throws(() => service.pointer(mobile, 'DEBUT_PAUSE'), statut(409))
-  service.pointer(surBorne, 'ARRIVEE')
-  assert.throws(() => service.pointer(surBorne, 'ARRIVEE'), statut(409))
-  service.pointer(surBorne, 'DEBUT_PAUSE')
-  assert.throws(() => service.pointer(surBorne, 'DEPART'), statut(409))
+  assert.throws(() => service.pointer(surBorne, { type: 'DEPART' }), statut(409))
+  assert.throws(() => service.pointer(mobile, { type: 'DEBUT_PAUSE' }), statut(409))
+  service.pointer(surBorne, { type: 'ARRIVEE', epi: COMPLET })
+  assert.throws(() => service.pointer(surBorne, { type: 'ARRIVEE', epi: COMPLET }), statut(409))
+  service.pointer(surBorne, { type: 'DEBUT_PAUSE' })
+  assert.throws(() => service.pointer(surBorne, { type: 'DEPART' }), statut(409))
 })
 
 test('un poste de nuit compte pour le jour de l’arrivée', () => {
-  a('2026-03-10T22:00:00+01:00'); service.pointer(surBorne, 'ARRIVEE')
-  a('2026-03-11T06:00:00+01:00'); service.pointer(surBorne, 'DEPART')
+  a('2026-03-10T22:00:00+01:00'); service.pointer(surBorne, { type: 'ARRIVEE', epi: COMPLET })
+  a('2026-03-11T06:00:00+01:00'); service.pointer(surBorne, { type: 'DEPART' })
   assert.equal(service.postes(1, JOUR)[0]?.minutesTravail, 480)
   assert.deepEqual(service.postes(1, { du: '2026-03-11', au: '2026-03-11' }), [])
 })
 
 test('un départ oublié est signalé sans bloquer le lendemain', () => {
-  a('2026-03-10T08:00:00+01:00'); service.pointer(surBorne, 'ARRIVEE')
+  a('2026-03-10T08:00:00+01:00'); service.pointer(surBorne, { type: 'ARRIVEE', epi: COMPLET })
   assert.deepEqual([service.postes(1, JOUR)[0]?.enCours, service.postes(1, JOUR)[0]?.anomalie], [true, false])
-  a('2026-03-11T08:00:00+01:00'); service.pointer(surBorne, 'ARRIVEE')
+  a('2026-03-11T08:00:00+01:00'); service.pointer(surBorne, { type: 'ARRIVEE', epi: COMPLET })
   const postes = service.postes(1, { du: '2026-03-10', au: '2026-03-11' })
   assert.deepEqual(postes.map((p) => [p.enCours, p.anomalie]), [[false, true], [true, false]])
+})
+
+test('un EPI manquant est signalé sans bloquer, même après annulation du pointage', () => {
+  a('2026-03-10T08:00:00+01:00')
+  service.pointer(surBorne, { type: 'ARRIVEE', epi: COMPLET })
+  service.pointer(mobile, { type: 'DEBUT_PAUSE' })
+  const epi = { ...COMPLET, casque: false }
+  const { id } = service.pointer(mobile, { type: 'FIN_PAUSE', epi })
+  assert.deepEqual(service.postes(1, JOUR)[0]?.pointages.map((p) => p.epi), [COMPLET, null, epi])
+  const lire = () => service.epiManquants(JOUR).map((c) => [c.pointageId, c.borneId, c.epi, c.annule])
+  assert.deepEqual(lire(), [[id, null, epi, false]])
+  service.corriger({ salarieId: 1, motif: 'Erreur', annule: { source: 'POINTAGE', id } }, RH)
+  assert.deepEqual(lire(), [[id, null, epi, true]])
 })
 
 test('corriger remplace sans toucher à l’original, et se corrige à son tour', () => {
@@ -124,6 +138,8 @@ test('la base refuse de modifier ou supprimer un pointage ou une correction', ()
     assert.throws(() => db.exec(`UPDATE ${table} SET horodatage = 1`), /immuable/)
     assert.throws(() => db.exec(`DELETE FROM ${table}`), /immuable/)
   }
+  assert.throws(() => db.exec('UPDATE controles_epi SET casque = 0'), /immuable/)
+  assert.throws(() => db.exec('DELETE FROM controles_epi'), /immuable/)
 })
 
 test('les jours suivent Paris, changements d’heure compris', () => {
@@ -158,9 +174,12 @@ test('routes : droits et validation', async (t) => {
   const jour = jourParis(Date.now())
   const periode = `du=${jour}&au=${jour}`
   assert.equal((await appel('', 'GET', `/moi?${periode}`)).status, 401)
-  assert.equal((await appel(distant, 'POST', '/', { type: 'ARRIVEE' })).status, 403)
-  assert.equal((await appel(borne, 'POST', '/', { type: 'ARRIVEE' })).status, 201)
+  assert.equal((await appel(distant, 'POST', '/', { type: 'ARRIVEE', epi: COMPLET })).status, 403)
+  assert.equal((await appel(borne, 'POST', '/', { type: 'ARRIVEE', epi: COMPLET })).status, 201)
   assert.equal((await appel(distant, 'POST', '/', { type: 'DEBUT_PAUSE' })).status, 201)
+  assert.equal((await appel(distant, 'POST', '/', { type: 'FIN_PAUSE' })).status, 400)
+  assert.equal((await appel(distant, 'GET', `/epi-manquants?${periode}`)).status, 403)
+  assert.deepEqual((await appel(rh, 'GET', `/epi-manquants?${periode}`)).json, [])
   assert.deepEqual((await appel(distant, 'GET', '/possibles')).json, ['FIN_PAUSE'])
   assert.equal((await appel(distant, 'GET', `/moi?${periode}`)).json[0].pointages.length, 2)
   assert.equal((await appel(distant, 'GET', `/?salarieId=2&${periode}`)).status, 403)

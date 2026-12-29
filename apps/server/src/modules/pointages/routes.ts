@@ -17,7 +17,11 @@ const periode = z.object(champsPeriode).refine(periodeValide)
 const periodeSalarie = z.object({ ...champsPeriode, salarieId: z.coerce.number().int().positive() })
   .refine(periodeValide)
 
-const corpsPointage = z.object({ type })
+const epi = z.object({ gilet: z.boolean(), bottes: z.boolean(), casque: z.boolean() })
+const corpsPointage = z.discriminatedUnion('type', [
+  z.object({ type: z.enum(['ARRIVEE', 'FIN_PAUSE']), epi }),
+  z.object({ type: z.enum(['DEBUT_PAUSE', 'DEPART']) }),
+])
 const corpsCorrection = z.object({
   salarieId: id,
   motif: z.string().trim().min(3).max(500),
@@ -34,7 +38,7 @@ export function routesPointages(service: PointagesService): Router {
 
   r.post('/', (req, res) => {
     const salarie = exigerActeur(res, 'SALARIE')
-    res.status(201).json(service.pointer(salarie, corpsPointage.parse(req.body).type))
+    res.status(201).json(service.pointer(salarie, corpsPointage.parse(req.body)))
   })
 
   r.get('/possibles', (_req, res) => {
@@ -49,6 +53,10 @@ export function routesPointages(service: PointagesService): Router {
   r.get('/', gestion, (req, res) => {
     const { salarieId, ...dates } = periodeSalarie.parse(req.query)
     res.json(service.postes(salarieId, dates))
+  })
+
+  r.get('/epi-manquants', gestion, (req, res) => {
+    res.json(service.epiManquants(periode.parse(req.query)))
   })
 
   r.get('/corrections', gestion, (req, res) => {

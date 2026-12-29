@@ -43,6 +43,8 @@ Configuration : copier `apps/server/.env.example` en `apps/server/.env`.
 - Sur une borne, tout est possible. À distance : début et fin de pause des collecteurs uniquement.
 - Un poste compte pour le jour de son arrivée, même s'il passe minuit. Au-delà de 16 h sans
   départ, il est signalé en anomalie et le salarié peut de nouveau pointer son arrivée.
+- L'arrivée et le retour de pause exigent de déclarer gilet, bottes et casque, sur la borne ou le
+  téléphone. Un équipement manquant est enregistré et signalé aux RH, mais ne bloque pas le pointage.
 - Les RH corrigent en annulant, ajoutant ou remplaçant une ligne, avec un motif. Des triggers
   SQL interdisent de modifier ou supprimer un pointage ou une correction.
 
@@ -57,5 +59,8 @@ Ne jamais modifier une migration déjà déployée : en ajouter une.
 - [x] 2. Auth : sessions, rôles, PIN, jetons de borne
 - [x] 3. Pointages
 - [ ] 4. Autres modules, kiosque, admin, mobile hors ligne
+  - [x] Sites, salariés, contrôle des EPI
+  - [ ] Casques RFID et badges, planning, signalements
+  - [ ] Interfaces kiosque, admin et mobile hors ligne
 - [ ] 5. Borne Python avec file d'attente locale
 - [ ] 6. Déploiement et sauvegardes

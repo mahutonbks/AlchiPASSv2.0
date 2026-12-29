@@ -3,11 +3,14 @@ import { traduireContrainte, type Db } from '../../core/db.ts'
 import { ErreurHttp } from '../../core/erreurs.ts'
 import type { ActeurSalarie } from '../auth/service.ts'
 import {
-  DUREE_MAX_POSTE, resumerPostes, typesPossibles, type PointageEffectif, type TypePointage,
+  DUREE_MAX_POSTE, resumerPostes, typesPossibles, type Epi, type PointageEffectif, type TypePointage,
 } from './postes.ts'
 import { creerPointagesRepository } from './repository.ts'
 
 export type Periode = { du: string; au: string }
+export type DemandePointage =
+  | { type: 'ARRIVEE' | 'FIN_PAUSE'; epi: Epi }
+  | { type: 'DEBUT_PAUSE' | 'DEPART' }
 export type DemandeCorrection = {
   salarieId: number
   motif: string
@@ -34,14 +37,17 @@ export function creerPointagesService(db: Db, horloge: () => number = Date.now) 
     possibles: (salarie: ActeurSalarie): TypePointage[] =>
       suivants(salarie.salarieId, horloge()).filter((type) => autorise(salarie, type)),
 
-    pointer: db.transaction((salarie: ActeurSalarie, type: TypePointage) => {
+    pointer: db.transaction((salarie: ActeurSalarie, demande: DemandePointage) => {
+      const { type } = demande
       if (!autorise(salarie, type)) throw new ErreurHttp(403, 'Ce pointage se fait sur une borne')
       const horodatage = horloge()
       if (!suivants(salarie.salarieId, horodatage).includes(type)) {
         throw new ErreurHttp(409, 'Ce pointage ne suit pas le précédent')
       }
       const { salarieId, siteId, borneId } = salarie
-      const id = repo.inserer({ salarieId, siteId, borneId, type, horodatage })
+      const id = repo.inserer({
+        salarieId, siteId, borneId, type, horodatage, epi: 'epi' in demande ? demande.epi : null,
+      })
       return { id, type, horodatage: new Date(horodatage).toISOString() }
     }),
 
@@ -53,11 +59,16 @@ export function creerPointagesService(db: Db, horloge: () => number = Date.now) 
         .filter((p) => p.jour >= du && p.jour <= au)
     },
 
+    /** Contrôles incomplets de tous les salariés, y compris sur un pointage annulé depuis. */
+    epiManquants: ({ du, au }: Periode) =>
+      repo.epiManquants(debutJourParis(du), debutJourParis(ajouterJours(au, 1)))
+        .map((c) => ({ ...c, horodatage: new Date(c.horodatage).toISOString() })),
+
     corriger: db.transaction((demande: DemandeCorrection, auteurId: number): number => {
       const { salarieId, motif, annule, ajout } = demande
       const creeLe = horloge()
       if (ajout && ajout.horodatage > creeLe) throw new ErreurHttp(400, 'Un pointage ne peut pas être dans le futur')
-      if (annule && !repo.effectif(annule.source, annule.id, salarieId)) {
+      if (annule && !repo.existe(annule.source, annule.id, salarieId)) {
         throw new ErreurHttp(404, 'Pointage introuvable ou déjà annulé')
       }
       try {

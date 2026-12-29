@@ -7,6 +7,8 @@ import { routesAuth, routesConnexion } from './modules/auth/routes.ts'
 import { creerAuthService } from './modules/auth/service.ts'
 import { routesPointages } from './modules/pointages/routes.ts'
 import { creerPointagesService } from './modules/pointages/service.ts'
+import { routesSalaries, routesSites } from './modules/salaries/routes.ts'
+import { creerSalariesService } from './modules/salaries/service.ts'
 
 const gererErreur: ErrorRequestHandler = (err, _req, res, next) => {
   if (res.headersSent) return next(err)
@@ -25,6 +27,7 @@ const gererErreur: ErrorRequestHandler = (err, _req, res, next) => {
 
 export function creerApp(db: Db) {
   const auth = creerAuthService(db)
+  const salaries = creerSalariesService(db)
   const app = express()
   app.disable('x-powered-by')
   app.use((_req, res, next) => {
@@ -51,6 +54,8 @@ export function creerApp(db: Db) {
   // Tout ce qui suit exige d'être connecté : monter les nouveaux modules ici.
   app.use('/api', exigerRole())
   app.use('/api/auth', routesAuth(auth))
+  app.use('/api/sites', routesSites(salaries))
+  app.use('/api/salaries', routesSalaries(salaries))
   app.use('/api/pointages', routesPointages(creerPointagesService(db)))
 
   app.use((_req, res) => {
