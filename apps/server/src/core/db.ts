@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3'
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import { ErreurHttp } from './erreurs.ts'
 
 const DOSSIER_MIGRATIONS = path.join(import.meta.dirname, '..', 'migrations')
 const NOM_MIGRATION = /^(\d{3})_[a-z0-9_]+\.sql$/
@@ -36,4 +37,16 @@ export function migrer(db: Db, dossier = DOSSIER_MIGRATIONS): number {
     })()
   })
   return fichiers.length
+}
+
+function codeSqlite(err: unknown): unknown {
+  return err instanceof Error && 'code' in err ? err.code : undefined
+}
+
+/** Convertit une violation de contrainte en erreur pour le client. */
+export function traduireContrainte(err: unknown, siDoublon: string, siReferenceAbsente: string): never {
+  const code = codeSqlite(err)
+  if (code === 'SQLITE_CONSTRAINT_UNIQUE') throw new ErreurHttp(409, siDoublon)
+  if (code === 'SQLITE_CONSTRAINT_FOREIGNKEY') throw new ErreurHttp(404, siReferenceAbsente)
+  throw err
 }

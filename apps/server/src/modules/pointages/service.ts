@@ -1,0 +1,87 @@
+import { ajouterJours, debutJourParis } from '../../core/dates.ts'
+import { traduireContrainte, type Db } from '../../core/db.ts'
+import { ErreurHttp } from '../../core/erreurs.ts'
+import type { ActeurSalarie } from '../auth/service.ts'
+import {
+  DUREE_MAX_POSTE, resumerPostes, typesPossibles, type PointageEffectif, type TypePointage,
+} from './postes.ts'
+import { creerPointagesRepository } from './repository.ts'
+
+export type Periode = { du: string; au: string }
+export type DemandeCorrection = {
+  salarieId: number
+  motif: string
+  annule?: { source: PointageEffectif['source']; id: number } | undefined
+  ajout?: { type: TypePointage; horodatage: number } | undefined
+}
+
+export type PointagesService = ReturnType<typeof creerPointagesService>
+
+/** À distance : début et fin de pause des collecteurs, rien d'autre. */
+function autorise(salarie: ActeurSalarie, type: TypePointage): boolean {
+  if (salarie.borneId !== null) return true
+  return salarie.fonction === 'COLLECTEUR' && (type === 'DEBUT_PAUSE' || type === 'FIN_PAUSE')
+}
+
+export function creerPointagesService(db: Db, horloge: () => number = Date.now) {
+  const repo = creerPointagesRepository(db)
+
+  function suivants(salarieId: number, maintenant: number): readonly TypePointage[] {
+    return typesPossibles(repo.effectifs(salarieId, maintenant - DUREE_MAX_POSTE, maintenant + 1), maintenant)
+  }
+
+  return {
+    possibles: (salarie: ActeurSalarie): TypePointage[] =>
+      suivants(salarie.salarieId, horloge()).filter((type) => autorise(salarie, type)),
+
+    pointer: db.transaction((salarie: ActeurSalarie, type: TypePointage) => {
+      if (!autorise(salarie, type)) throw new ErreurHttp(403, 'Ce pointage se fait sur une borne')
+      const horodatage = horloge()
+      if (!suivants(salarie.salarieId, horodatage).includes(type)) {
+        throw new ErreurHttp(409, 'Ce pointage ne suit pas le précédent')
+      }
+      const { salarieId, siteId, borneId } = salarie
+      const id = repo.inserer({ salarieId, siteId, borneId, type, horodatage })
+      return { id, type, horodatage: new Date(horodatage).toISOString() }
+    }),
+
+    postes(salarieId: number, { du, au }: Periode) {
+      // Marge de chaque côté : un poste peut déborder de la période.
+      const debut = debutJourParis(du) - DUREE_MAX_POSTE
+      const fin = debutJourParis(ajouterJours(au, 1)) + DUREE_MAX_POSTE
+      return resumerPostes(repo.effectifs(salarieId, debut, fin), horloge())
+        .filter((p) => p.jour >= du && p.jour <= au)
+    },
+
+    corriger: db.transaction((demande: DemandeCorrection, auteurId: number): number => {
+      const { salarieId, motif, annule, ajout } = demande
+      const creeLe = horloge()
+      if (ajout && ajout.horodatage > creeLe) throw new ErreurHttp(400, 'Un pointage ne peut pas être dans le futur')
+      if (annule && !repo.effectif(annule.source, annule.id, salarieId)) {
+        throw new ErreurHttp(404, 'Pointage introuvable ou déjà annulé')
+      }
+      try {
+        return repo.insererCorrection({
+          salarieId,
+          annulePointageId: annule?.source === 'POINTAGE' ? annule.id : null,
+          annuleCorrectionId: annule?.source === 'CORRECTION' ? annule.id : null,
+          type: ajout?.type ?? null,
+          horodatage: ajout?.horodatage ?? null,
+          motif,
+          auteurId,
+          creeLe,
+        })
+      } catch (err) {
+        return traduireContrainte(err, 'Pointage déjà annulé', 'Salarié introuvable')
+      }
+    }),
+
+    /** Corrections saisies pendant la période. */
+    corrections: (salarieId: number, { du, au }: Periode) =>
+      repo.corrections(salarieId, debutJourParis(du), debutJourParis(ajouterJours(au, 1))).map((c) => ({
+        ...c,
+        horodatage: c.horodatage === null ? null : new Date(c.horodatage).toISOString(),
+        creeLe: new Date(c.creeLe).toISOString(),
+      })),
+  }
+}

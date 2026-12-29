@@ -1,6 +1,7 @@
 import type { Db } from '../../core/db.ts'
 
 export type RoleCompte = 'ADMIN' | 'RH'
+export type Fonction = 'OPERATEUR' | 'COLLECTEUR'
 
 export type Acces = {
   id: number
@@ -10,13 +11,17 @@ export type Acces = {
   bloque_jusqua: number
   actif: number
 }
-export type AccesSalarie = Acces & { fonction: 'OPERATEUR' | 'COLLECTEUR' }
-export type Session = {
-  acces_id: number
-  role: RoleCompte | 'SALARIE'
-  salarie_id: number | null
-  borne_id: number | null
-}
+export type AccesSalarie = Acces & { fonction: Fonction }
+export type Session =
+  | { acces_id: number; role: RoleCompte }
+  | {
+      acces_id: number
+      role: 'SALARIE'
+      salarie_id: number
+      fonction: Fonction
+      site_id: number
+      borne_id: number | null
+    }
 export type Borne = { id: number; nom: string; site_id: number; active: number }
 
 export function creerAuthRepository(db: Db) {
@@ -43,7 +48,8 @@ export function creerAuthRepository(db: Db) {
     'INSERT INTO sessions (jeton_hash, acces_id, borne_id, expire_le) VALUES (?, ?, ?, ?)',
   )
   const sessionValide = db.prepare<[string, number], Session>(`
-    SELECT se.acces_id, a.role, a.salarie_id, se.borne_id
+    SELECT se.acces_id, a.role, a.salarie_id, s.fonction,
+      COALESCE(b.site_id, s.site_id) AS site_id, se.borne_id
     FROM sessions se
     JOIN acces a ON a.id = se.acces_id
     LEFT JOIN salaries s ON s.id = a.salarie_id

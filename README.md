@@ -19,7 +19,7 @@ Configuration : copier `apps/server/.env.example` en `apps/server/.env`.
 ## Décisions
 
 - Un serveur central pour les trois sites, une borne RFID par site.
-- Les collecteurs pointent depuis leur téléphone, hors du réseau local : le serveur
+- Les collecteurs pointent leurs pauses depuis leur téléphone, hors du réseau local : le serveur
   est donc joignable depuis Internet, uniquement en HTTPS derrière un proxy.
 - Monolithe modulaire. Chaque module de `src/modules/` sépare `routes.ts` (HTTP, droits),
   `service.ts` (métier) et `repository.ts` (SQL). Un module n'appelle un autre que par son service.
@@ -37,6 +37,15 @@ Configuration : copier `apps/server/.env.example` en `apps/server/.env`.
 - Cinq échecs bloquent l'accès 15 min. Mots de passe et PIN sont hachés (scrypt), les jetons aussi (SHA-256).
 - Les modules se montent dans `app.ts` après `exigerRole()` ; chaque route précise ensuite ses rôles.
 
+## Pointages
+
+- Enchaînement imposé : arrivée, pauses (début puis fin), départ. L'heure est celle du serveur.
+- Sur une borne, tout est possible. À distance : début et fin de pause des collecteurs uniquement.
+- Un poste compte pour le jour de son arrivée, même s'il passe minuit. Au-delà de 16 h sans
+  départ, il est signalé en anomalie et le salarié peut de nouveau pointer son arrivée.
+- Les RH corrigent en annulant, ajoutant ou remplaçant une ligne, avec un motif. Des triggers
+  SQL interdisent de modifier ou supprimer un pointage ou une correction.
+
 ## Migrations
 
 `apps/server/src/migrations/NNN_nom.sql`, numérotées sans trou et appliquées au démarrage.
@@ -46,7 +55,7 @@ Ne jamais modifier une migration déjà déployée : en ajouter une.
 
 - [x] 1. Socle : serveur, migrations, tests, CI
 - [x] 2. Auth : sessions, rôles, PIN, jetons de borne
-- [ ] 3. Pointages
+- [x] 3. Pointages
 - [ ] 4. Autres modules, kiosque, admin, mobile hors ligne
 - [ ] 5. Borne Python avec file d'attente locale
 - [ ] 6. Déploiement et sauvegardes

@@ -1,0 +1,65 @@
+import { Router } from 'express'
+import { z } from 'zod'
+import { exigerActeur, exigerRole } from '../auth/middleware.ts'
+import { TYPES } from './postes.ts'
+import type { PointagesService } from './service.ts'
+
+const JOURS_MAX = 62
+const type = z.enum(TYPES)
+const id = z.number().int().positive()
+
+const champsPeriode = { du: z.iso.date(), au: z.iso.date() }
+const periodeValide = ({ du, au }: { du: string; au: string }) => {
+  const jours = (Date.parse(au) - Date.parse(du)) / 86_400_000
+  return jours >= 0 && jours < JOURS_MAX
+}
+const periode = z.object(champsPeriode).refine(periodeValide)
+const periodeSalarie = z.object({ ...champsPeriode, salarieId: z.coerce.number().int().positive() })
+  .refine(periodeValide)
+
+const corpsPointage = z.object({ type })
+const corpsCorrection = z.object({
+  salarieId: id,
+  motif: z.string().trim().min(3).max(500),
+  annule: z.object({ source: z.enum(['POINTAGE', 'CORRECTION']), id }).optional(),
+  ajout: z.object({
+    type,
+    horodatage: z.iso.datetime({ offset: true }).transform((d) => Date.parse(d)),
+  }).optional(),
+}).refine((c) => c.annule || c.ajout)
+
+export function routesPointages(service: PointagesService): Router {
+  const r = Router()
+  const gestion = exigerRole('ADMIN', 'RH')
+
+  r.post('/', (req, res) => {
+    const salarie = exigerActeur(res, 'SALARIE')
+    res.status(201).json(service.pointer(salarie, corpsPointage.parse(req.body).type))
+  })
+
+  r.get('/possibles', (_req, res) => {
+    res.json(service.possibles(exigerActeur(res, 'SALARIE')))
+  })
+
+  r.get('/moi', (req, res) => {
+    const { salarieId } = exigerActeur(res, 'SALARIE')
+    res.json(service.postes(salarieId, periode.parse(req.query)))
+  })
+
+  r.get('/', gestion, (req, res) => {
+    const { salarieId, ...dates } = periodeSalarie.parse(req.query)
+    res.json(service.postes(salarieId, dates))
+  })
+
+  r.get('/corrections', gestion, (req, res) => {
+    const { salarieId, ...dates } = periodeSalarie.parse(req.query)
+    res.json(service.corrections(salarieId, dates))
+  })
+
+  r.post('/corrections', (req, res) => {
+    const { accesId } = exigerActeur(res, 'ADMIN', 'RH')
+    res.status(201).json({ id: service.corriger(corpsCorrection.parse(req.body), accesId) })
+  })
+
+  return r
+}

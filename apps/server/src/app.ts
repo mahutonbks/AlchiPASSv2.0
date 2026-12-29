@@ -5,6 +5,8 @@ import { ErreurHttp } from './core/erreurs.ts'
 import { exigerRole, identifier } from './modules/auth/middleware.ts'
 import { routesAuth, routesConnexion } from './modules/auth/routes.ts'
 import { creerAuthService } from './modules/auth/service.ts'
+import { routesPointages } from './modules/pointages/routes.ts'
+import { creerPointagesService } from './modules/pointages/service.ts'
 
 const gererErreur: ErrorRequestHandler = (err, _req, res, next) => {
   if (res.headersSent) return next(err)
@@ -49,6 +51,7 @@ export function creerApp(db: Db) {
   // Tout ce qui suit exige d'être connecté : monter les nouveaux modules ici.
   app.use('/api', exigerRole())
   app.use('/api/auth', routesAuth(auth))
+  app.use('/api/pointages', routesPointages(creerPointagesService(db)))
 
   app.use((_req, res) => {
     res.status(404).json({ erreur: 'Introuvable' })

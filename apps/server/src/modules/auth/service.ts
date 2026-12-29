@@ -1,8 +1,8 @@
 import { randomInt } from 'node:crypto'
-import type { Db } from '../../core/db.ts'
+import { traduireContrainte, type Db } from '../../core/db.ts'
 import { ErreurHttp } from '../../core/erreurs.ts'
 import { empreinte, genererJeton, hacherSecret, verifierSecret } from '../../core/secrets.ts'
-import { creerAuthRepository, type Acces, type RoleCompte } from './repository.ts'
+import { creerAuthRepository, type Acces, type Fonction, type RoleCompte } from './repository.ts'
 
 const MINUTE = 60_000
 const HEURE = 60 * MINUTE
@@ -14,9 +14,18 @@ const DUREE_SESSION = {
   borne: 5 * MINUTE, // appareil partagé
 }
 
+export type ActeurSalarie = {
+  role: 'SALARIE'
+  accesId: number
+  salarieId: number
+  fonction: Fonction
+  /** Site de la borne utilisée, sinon site habituel du salarié. */
+  siteId: number
+  borneId: number | null
+}
 export type Acteur =
   | { role: RoleCompte; accesId: number }
-  | { role: 'SALARIE'; accesId: number; salarieId: number; borneId: number | null }
+  | ActeurSalarie
   | { role: 'BORNE'; borneId: number; siteId: number }
 export type Role = Acteur['role']
 export type NouvelleSession = { jeton: string; dureeMs: number }
@@ -25,17 +34,6 @@ export type AuthService = ReturnType<typeof creerAuthService>
 
 // Vérifié quand l'accès n'existe pas, pour que le temps de réponse ne le révèle pas.
 const LEURRE = await hacherSecret(genererJeton())
-
-function codeSqlite(err: unknown): unknown {
-  return err instanceof Error && 'code' in err ? err.code : undefined
-}
-
-function traduireContrainte(err: unknown, siDoublon: string, siReferenceAbsente: string): never {
-  const code = codeSqlite(err)
-  if (code === 'SQLITE_CONSTRAINT_UNIQUE') throw new ErreurHttp(409, siDoublon)
-  if (code === 'SQLITE_CONSTRAINT_FOREIGNKEY') throw new ErreurHttp(404, siReferenceAbsente)
-  throw err
-}
 
 export function creerAuthService(db: Db) {
   const repo = creerAuthRepository(db)
@@ -86,8 +84,14 @@ export function creerAuthService(db: Db) {
       const s = repo.sessionValide(empreinte(jeton), Date.now())
       if (!s) return undefined
       if (s.role !== 'SALARIE') return { role: s.role, accesId: s.acces_id }
-      if (s.salarie_id === null) return undefined
-      return { role: 'SALARIE', accesId: s.acces_id, salarieId: s.salarie_id, borneId: s.borne_id }
+      return {
+        role: 'SALARIE',
+        accesId: s.acces_id,
+        salarieId: s.salarie_id,
+        fonction: s.fonction,
+        siteId: s.site_id,
+        borneId: s.borne_id,
+      }
     },
 
     acteurParJetonBorne(jeton: string): Acteur | undefined {
