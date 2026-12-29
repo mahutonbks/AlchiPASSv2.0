@@ -17,8 +17,8 @@ setInterval(async () => {
   }
 }, 30_000)
 
-// Écoute locale uniquement : l'accès externe passe par le proxy HTTPS.
-creerApp(db, services).listen(config.PORT, '127.0.0.1', (err) => {
+// Écoute locale par défaut : l'accès externe passe par le proxy HTTPS.
+creerApp(db, services).listen(config.PORT, config.HOTE, (err) => {
   if (err) throw err
-  console.log(`AlchiPASS sur http://127.0.0.1:${config.PORT} (schéma v${version})`)
+  console.log(`AlchiPASS sur http://${config.HOTE}:${config.PORT} (schéma v${version})`)
 })

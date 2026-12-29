@@ -1,0 +1,36 @@
+# Modèle : les variables ${...} viennent de .env, voir deploiement/README.md.
+
+# Par adresse IP. Large, car tous les salariés d'un site partagent celle de leur borne.
+limit_req_zone $binary_remote_addr zone=alchipass_connexion:10m rate=30r/m;
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${DOMAINE};
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name ${DOMAINE};
+
+    ssl_certificate ${CERTIFICAT};
+    ssl_certificate_key ${CLE_CERTIFICAT};
+    ssl_protocols TLSv1.2 TLSv1.3;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    location / {
+        proxy_pass http://127.0.0.1:${PORT};
+        proxy_set_header Host $host;
+    }
+
+    # Insensible à la casse, comme les routes du serveur.
+    location ~* ^/api/auth/(connexion|pin)/?$ {
+        limit_req zone=alchipass_connexion burst=20 nodelay;
+        limit_req_status 429;
+        proxy_pass http://127.0.0.1:${PORT};
+        proxy_set_header Host $host;
+    }
+}

@@ -24,3 +24,21 @@ jobs:
       - run: python3 -m unittest
         working-directory: apps/borne
       - run: npm audit --audit-level=high
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DOSSIER: /tmp/sauvegardes
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck deploiement/*.sh
+      - run: sed "s#^DOSSIER_SAUVEGARDES=.*#DOSSIER_SAUVEGARDES=$DOSSIER#" .env.example > .env
+      - run: docker compose up -d --build --wait
+      - run: docker compose exec -T app node src/demo.ts > /dev/null
+      - name: Sauvegarde puis restauration dans une base neuve
+        run: |
+          deploiement/sauvegarder.sh
+          docker compose down -v
+          echo oui | deploiement/restaurer.sh "$DOSSIER"/*.db.gz | tee resultat.txt
+          grep -q '8 salarié(s)' resultat.txt

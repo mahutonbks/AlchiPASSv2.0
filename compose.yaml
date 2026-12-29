@@ -1,0 +1,30 @@
+name: alchipass
+
+services:
+  app:
+    build: .
+    image: alchipass:2
+    init: true
+    restart: unless-stopped
+    # Local uniquement : nginx, sur l'hôte, assure le HTTPS. Sans 127.0.0.1, Docker contournerait ufw.
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"
+    environment:
+      # Sans valeur ici : lue dans .env, et absente du conteneur si elle n'y est pas.
+      CONTACT_PUSH:
+    volumes:
+      - donnees:/donnees
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
+volumes:
+  donnees:

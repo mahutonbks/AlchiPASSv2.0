@@ -19,6 +19,8 @@ npm test
 
 Configuration : copier `apps/server/.env.example` en `apps/server/.env`.
 
+Déploiement avec Docker et nginx, sauvegarde et restauration : [deploiement/README.md](deploiement/README.md).
+
 ## Décisions
 
 - Un serveur central pour les trois sites, une borne RFID par site.
@@ -122,3 +124,6 @@ Ne jamais modifier une migration déjà déployée : en ajouter une.
   - [x] Interface kiosque
 - [x] 5. Borne Raspberry Pi (`apps/borne`) et mode secours sans réseau
 - [ ] 6. Déploiement et sauvegardes
+  - [x] Image Docker, nginx, sauvegarde et restauration
+  - [ ] Serveur de test (VM du lab)
+  - [ ] VPS de production

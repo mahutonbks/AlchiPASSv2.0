@@ -39,6 +39,11 @@ export function migrer(db: Db, dossier = DOSSIER_MIGRATIONS): number {
   return fichiers.length
 }
 
+export function verifierIntegrite(db: Db): void {
+  const etat = db.pragma('integrity_check', { simple: true })
+  if (etat !== 'ok') throw new Error(`Base endommagée : ${etat}`)
+}
+
 function codeSqlite(err: unknown): unknown {
   return err instanceof Error && 'code' in err ? err.code : undefined
 }
