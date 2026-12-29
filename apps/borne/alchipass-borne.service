@@ -1,0 +1,20 @@
+[Unit]
+Description=AlchiPASS - lecteur et pavé de la borne
+
+[Service]
+ExecStart=/usr/bin/python3 -m alchipass_borne
+WorkingDirectory=/opt/alchipass-borne
+User=alchipass-borne
+SupplementaryGroups=spi gpio input
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateNetwork=yes
+# gpiozero (lgpio) crée un fichier dans son dossier de travail
+RuntimeDirectory=alchipass-borne
+Environment=LG_WD=/run/alchipass-borne
+
+[Install]
+WantedBy=multi-user.target

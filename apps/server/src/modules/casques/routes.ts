@@ -7,7 +7,7 @@ const id = z.number().int().positive()
 const params = z.object({ id: z.coerce.number().int().positive() })
 const jour = z.iso.date().optional()
 // Les puces ont un identifiant de 4, 7 ou 10 octets.
-const uid = z.string().trim().toUpperCase().regex(/^(?:[0-9A-F]{8}|[0-9A-F]{14}|[0-9A-F]{20})$/)
+export const uid = z.string().trim().toUpperCase().regex(/^(?:[0-9A-F]{8}|[0-9A-F]{14}|[0-9A-F]{20})$/)
 
 const corpsCasque = z.object({
   numero: z.string().trim().min(1).max(20),

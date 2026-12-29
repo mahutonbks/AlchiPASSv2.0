@@ -5,6 +5,7 @@ import { heure } from '@alchipass/commun/format.ts'
 import type { Epi, TypePointage } from '@alchipass/commun/types.ts'
 import { connecterCompte, connecterSalarie, identifier, lireJeton, retenirJeton, verifierBorne } from './borne.ts'
 import { useLecteur } from './clavier.ts'
+import { ajouterSecours, estPanne, possiblesSecours, synchroniserSecours } from './secours.ts'
 import { ChoixAction, ChoixEpi, ChoixNote, PaveNumerique } from './ecrans.tsx'
 
 type Ecran =
@@ -12,8 +13,9 @@ type Ecran =
   | { nom: 'numero' }
   | { nom: 'pin'; salarieId: number; prenom?: string }
   | { nom: 'motDePasse'; identifiant: string }
-  | { nom: 'action'; possibles: TypePointage[] }
-  | { nom: 'epi'; type: 'ARRIVEE' | 'FIN_PAUSE' }
+  // uid : mode secours, réseau coupé, casque seul.
+  | { nom: 'action'; possibles: readonly TypePointage[]; uid?: string | undefined }
+  | { nom: 'epi'; type: 'ARRIVEE' | 'FIN_PAUSE'; uid?: string | undefined }
   | { nom: 'fait'; message: string; avis: boolean }
 
 const VEILLE: Ecran = { nom: 'veille' }
@@ -33,6 +35,7 @@ export function App() {
     try {
       await verifierBorne()
       setPanne(undefined)
+      await synchroniserSecours()
     } catch (err) {
       if (err instanceof ErreurApi && err.status === 401) setConfiguree(false)
       else setPanne(messageErreur(err))
@@ -113,7 +116,9 @@ function Borne({ panne }: { panne: string | undefined }) {
         ? { nom: 'motDePasse', identifiant: qui.identifiant }
         : { nom: 'pin', salarieId: qui.salarieId, prenom: qui.prenom })
     } catch (err) {
-      setEcran({ nom: 'veille', erreur: messageErreur(err) })
+      setEcran(estPanne(err)
+        ? { nom: 'action', possibles: possiblesSecours(uid), uid }
+        : { nom: 'veille', erreur: messageErreur(err) })
     }
   }
 
@@ -129,9 +134,16 @@ function Borne({ panne }: { panne: string | undefined }) {
     setEcran({ nom: 'fait', message: `${CONFIRMATIONS[type]} à ${heure(horodatage)}`, avis: type === 'DEPART' })
   })
 
-  const choisir = (type: TypePointage) => {
-    if (type === 'ARRIVEE' || type === 'FIN_PAUSE') setEcran({ nom: 'epi', type })
-    else void pointer(type)
+  const enregistrer = (uid: string | undefined, type: TypePointage, epi?: Epi) => {
+    if (uid === undefined) return void pointer(type, epi)
+    const { faitLe } = ajouterSecours(uid, type, epi)
+    const message = `${CONFIRMATIONS[type]} à ${heure(new Date(faitLe).toISOString())}, à vérifier par les RH`
+    setEcran({ nom: 'fait', message, avis: false })
+  }
+
+  const choisir = (type: TypePointage, uid: string | undefined) => {
+    if (type === 'ARRIVEE' || type === 'FIN_PAUSE') setEcran({ nom: 'epi', type, uid })
+    else enregistrer(uid, type)
   }
 
   if (ecran.nom === 'veille') {
@@ -161,9 +173,11 @@ function Borne({ panne }: { panne: string | undefined }) {
           </Champ>
         </Formulaire>
       )}
-      {ecran.nom === 'action' && <ChoixAction possibles={ecran.possibles} bloque={enCours} choisir={choisir} />}
+      {ecran.nom === 'action' && (
+        <ChoixAction possibles={ecran.possibles} bloque={enCours} choisir={(type) => choisir(type, ecran.uid)} />
+      )}
       {ecran.nom === 'epi' && (
-        <ChoixEpi bloque={enCours} valider={(epi) => { void pointer(ecran.type, epi) }} />
+        <ChoixEpi bloque={enCours} valider={(epi) => enregistrer(ecran.uid, ecran.type, epi)} />
       )}
       {ecran.nom === 'fait' && (
         <>
@@ -217,11 +231,10 @@ function Veille({ panne, erreur, surPuce, sansCasque }: PropsVeille) {
       <img src="/kiosque/logo.png" alt="AlchiPASS" />
       <time>{heure(maintenant.toISOString())}</time>
       <p className="date">{formatJour.format(maintenant)}</p>
-      {panne
-        ? <p className="erreur" role="alert">Borne indisponible ({panne}). Prévenez votre responsable.</p>
-        : <h1>Présentez votre casque</h1>}
+      <h1>Présentez votre casque</h1>
+      {panne && <p className="erreur" role="alert">Mode secours ({panne}) : les RH vérifieront votre pointage.</p>}
       <Erreur message={erreur} />
-      <button onClick={sansCasque}>Je n’ai pas mon casque</button>
+      {!panne && <button onClick={sansCasque}>Je n’ai pas mon casque</button>}
     </main>
   )
 }

@@ -47,7 +47,7 @@ const ACTIONS: Record<TypePointage, string> = {
   ARRIVEE: 'J’arrive', DEBUT_PAUSE: 'Je prends ma pause', FIN_PAUSE: 'Je reviens de pause', DEPART: 'Je pars',
 }
 
-type PropsAction = { possibles: TypePointage[]; bloque: boolean; choisir: (type: TypePointage) => void }
+type PropsAction = { possibles: readonly TypePointage[]; bloque: boolean; choisir: (type: TypePointage) => void }
 
 export function ChoixAction({ possibles, bloque, choisir }: PropsAction) {
   useTouches((touche) => {

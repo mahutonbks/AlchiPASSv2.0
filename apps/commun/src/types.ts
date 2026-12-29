@@ -75,3 +75,13 @@ export type Signalement = {
   traiteLe: string | null
 }
 export type Avis = { id: number; salarieId: number; jour: string; note: number; commentaire: string }
+export type Secours = {
+  id: number
+  borne: string
+  uid: string
+  salarieId: number | null
+  type: TypePointage
+  horodatage: string
+  /** Motif si le pointage n'a pas pu être créé. */
+  refus: string | null
+}

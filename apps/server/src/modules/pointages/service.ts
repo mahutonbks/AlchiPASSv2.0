@@ -2,7 +2,6 @@ import { ajouterJours, debutJourParis } from '../../core/dates.ts'
 import { traduireContrainte, type Db } from '../../core/db.ts'
 import { ErreurHttp } from '../../core/erreurs.ts'
 import type { Periode } from '../../core/periode.ts'
-import type { ActeurSalarie } from '../auth/service.ts'
 import {
   DUREE_MAX_POSTE, resumerPostes, typesPossibles, type Epi, type PointageEffectif, type TypePointage,
 } from './postes.ts'
@@ -23,8 +22,14 @@ export type DemandeCorrection = {
 
 export type PointagesService = ReturnType<typeof creerPointagesService>
 
+/** Sur une borne, la fonction du salarié ne compte pas. */
+export type Pointeur = { salarieId: number; siteId: number } & (
+  | { borneId: number }
+  | { borneId: null; fonction: 'OPERATEUR' | 'COLLECTEUR' }
+)
+
 /** À distance : début et fin de pause des collecteurs, rien d'autre. */
-function autorise(salarie: ActeurSalarie, type: TypePointage): boolean {
+function autorise(salarie: Pointeur, type: TypePointage): boolean {
   if (salarie.borneId !== null) return true
   return salarie.fonction === 'COLLECTEUR' && (type === 'DEBUT_PAUSE' || type === 'FIN_PAUSE')
 }
@@ -36,8 +41,8 @@ export function creerPointagesService(db: Db, horloge: () => number = Date.now) 
     return typesPossibles(repo.effectifs(salarieId, maintenant - DUREE_MAX_POSTE, maintenant + 1), maintenant)
   }
 
-  function etat(salarieId: number): Etat {
-    const types = suivants(salarieId, horloge())
+  function etat(salarieId: number, instant = horloge()): Etat {
+    const types = suivants(salarieId, instant)
     if (types.includes('ARRIVEE')) return 'ABSENT'
     return types.includes('FIN_PAUSE') ? 'EN_PAUSE' : 'PRESENT'
   }
@@ -55,12 +60,12 @@ export function creerPointagesService(db: Db, horloge: () => number = Date.now) 
       return termine ? poste?.jour : undefined
     },
 
-    possibles: (salarie: ActeurSalarie): TypePointage[] =>
+    possibles: (salarie: Pointeur): TypePointage[] =>
       suivants(salarie.salarieId, horloge()).filter((type) => autorise(salarie, type)),
 
-    posteOuvert: (salarieId: number): boolean => etat(salarieId) !== 'ABSENT',
+    posteOuvert: (salarieId: number, instant?: number): boolean => etat(salarieId, instant) !== 'ABSENT',
 
-    pointer: db.transaction((salarie: ActeurSalarie, demande: DemandePointage, envoi?: Envoi) => {
+    pointer: db.transaction((salarie: Pointeur, demande: DemandePointage, envoi?: Envoi) => {
       const { type } = demande
       const deja = envoi && repo.parCle(envoi.cle)
       if (deja) {

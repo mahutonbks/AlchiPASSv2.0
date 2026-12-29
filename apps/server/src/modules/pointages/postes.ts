@@ -17,7 +17,7 @@ export type PointageEffectif = {
 /** Au-delà, un départ est considéré comme oublié. */
 export const DUREE_MAX_POSTE = 16 * 3_600_000
 
-const SUIVANTS: Record<TypePointage, readonly TypePointage[]> = {
+export const SUIVANTS: Record<TypePointage, readonly TypePointage[]> = {
   ARRIVEE: ['DEBUT_PAUSE', 'DEPART'],
   DEBUT_PAUSE: ['FIN_PAUSE'],
   FIN_PAUSE: ['DEBUT_PAUSE', 'DEPART'],

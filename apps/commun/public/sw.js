@@ -1,11 +1,11 @@
 // Garde l'application (jamais les données) pour qu'elle s'ouvre hors ligne, et affiche les notifications.
-const CACHE = 'alchipass-mobile'
-const ACCUEIL = '/mobile/'
+const ACCUEIL = new URL(self.registration.scope).pathname
+const CACHE = `alchipass${ACCUEIL}`
 
 /** Enregistre la page et les fichiers qu'elle utilise, puis retire ceux des versions précédentes. */
 async function mettreEnCache(reponse) {
   const html = await reponse.clone().text()
-  const fichiers = [...new Set([...html.matchAll(/(?:src|href)="(\/mobile\/[^"]+)"/g)].map((m) => m[1]))]
+  const fichiers = [...new Set([...html.matchAll(/(?:src|href)="(\/[^"]+)"/g)].map((m) => m[1]).filter((f) => f.startsWith(ACCUEIL)))]
   const cache = await caches.open(CACHE)
   const manquants = []
   for (const f of fichiers) if (!(await cache.match(f))) manquants.push(f)
@@ -48,7 +48,7 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   const { type, message } = e.data.json()
   e.waitUntil(self.registration.showNotification('AlchiPASS', {
-    body: message, tag: type, icon: '/mobile/icone-192.png', lang: 'fr',
+    body: message, tag: type, icon: `${ACCUEIL}icone-192.png`, lang: 'fr',
   }))
 })
 

@@ -18,3 +18,4 @@ export const identifier = (uid: string) => appeler<Identite>('POST', '/casques/i
 export const connecterSalarie = (salarieId: number, pin: string) => appeler('POST', '/auth/pin', { salarieId, pin })
 export const connecterCompte = (identifiant: string, motDePasse: string) =>
   appeler('POST', '/auth/connexion', { identifiant, motDePasse })
+export const envoyerSecours = (pointage: unknown) => appeler('POST', '/secours', pointage)

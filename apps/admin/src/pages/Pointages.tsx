@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { api, useDonnees } from '@alchipass/commun/api.ts'
 import {
-  Carte, Champ, ChoixPeriode, Dialogue, Erreur, Formulaire, Pastille, Tableau,
+  Carte, Champ, ChoixPeriode, Dialogue, Erreur, Formulaire, Pastille, Tableau, useAction,
 } from '@alchipass/commun/composants.tsx'
 import {
   aujourdhui, dateCourte, decrireEcart, duree, heure, instant, instantParis, jourParis, LIBELLE_POINTAGE, listerEpi,
-  lundiDe,
+  lundiDe, nommer,
 } from '@alchipass/commun/format.ts'
-import type { Correction, Ecart, Pointage, Poste, Salarie, TypePointage } from '@alchipass/commun/types.ts'
+import type { Correction, Ecart, Pointage, Poste, Salarie, Secours, TypePointage } from '@alchipass/commun/types.ts'
 
 type Demande = { mode: 'ajouter' } | { mode: 'modifier' | 'annuler'; pointage: Pointage }
 
@@ -28,6 +28,7 @@ export function Pointages() {
 
   return (
     <>
+      <SecoursAVerifier salaries={salaries.donnees} />
       <Carte titre="Temps de travail" actions={
         <button className="principal" disabled={salarieId === undefined} onClick={() => setDemande({ mode: 'ajouter' })}>
           Ajouter un pointage oublié
@@ -101,6 +102,40 @@ export function Pointages() {
           }} />
       )}
     </>
+  )
+}
+
+/** Pointages faits avec le casque seul pendant une panne de réseau. */
+function SecoursAVerifier({ salaries }: { salaries: Salarie[] | undefined }) {
+  const secours = useDonnees<Secours[]>('/secours')
+  const { erreur, enCours, executer } = useAction()
+  const nom = nommer(salaries)
+  if (!secours.donnees?.length) return <Erreur message={secours.erreur} />
+  return (
+    <Carte titre="À vérifier : pointages faits pendant une panne">
+      <p>
+        Le salarié n’a pas donné son PIN. Corrigez ou ajoutez le pointage plus bas si besoin, puis marquez la ligne vérifiée.
+      </p>
+      <Erreur message={erreur} />
+      <Tableau colonnes={['Date', 'Borne', 'Salarié', 'Pointage', 'Résultat', '']} vide=""
+        lignes={secours.donnees.map((s) => (
+          <tr key={s.id}>
+            <td>{instant(s.horodatage)}</td>
+            <td>{s.borne}</td>
+            <td>{s.salarieId === null ? <>Puce <code>{s.uid}</code></> : nom(s.salarieId)}</td>
+            <td>{LIBELLE_POINTAGE[s.type]}</td>
+            <td>{s.refus ? <Pastille ton="rouge">Non créé</Pastille> : <Pastille ton="vert">Créé</Pastille>} {s.refus}</td>
+            <td>
+              <button disabled={enCours} onClick={() => {
+                void executer(async () => {
+                  await api('POST', `/secours/${s.id}/verifier`)
+                  secours.recharger()
+                })
+              }}>Vérifié</button>
+            </td>
+          </tr>
+        ))} />
+    </Carte>
   )
 }
 

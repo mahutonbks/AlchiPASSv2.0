@@ -12,7 +12,7 @@ const id = z.number().int().positive()
 const periodeSalarie = z.object({ ...champsPeriode, salarieId: z.coerce.number().int().positive() })
   .refine(periodeValide)
 
-const epi = z.object({ gilet: z.boolean(), bottes: z.boolean(), casque: z.boolean() })
+export const epi = z.object({ gilet: z.boolean(), bottes: z.boolean(), casque: z.boolean() })
 const envoi = z.object({ cle: z.uuid(), ilYaMs: z.number().int().min(0).max(DUREE_MAX_POSTE) }).optional()
 const corpsPointage = z.discriminatedUnion('type', [
   z.object({ type: z.enum(['ARRIVEE', 'FIN_PAUSE']), epi, envoi }),

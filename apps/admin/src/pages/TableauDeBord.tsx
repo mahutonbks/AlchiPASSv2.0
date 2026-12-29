@@ -1,7 +1,7 @@
 import { useDonnees } from '@alchipass/commun/api.ts'
 import { Carte, Erreur, Pastille, Tableau } from '@alchipass/commun/composants.tsx'
 import { aujourdhui, decrireEcart, heure, LIBELLE_POINTAGE, listerEpi, nommer } from '@alchipass/commun/format.ts'
-import type { Ecart, EpiManquant, Presence, Salarie, Signalement, Site } from '@alchipass/commun/types.ts'
+import type { Ecart, EpiManquant, Presence, Salarie, Secours, Signalement, Site } from '@alchipass/commun/types.ts'
 
 const ETATS = {
   PRESENT: { ton: 'vert', texte: 'Sur site' },
@@ -19,6 +19,8 @@ export function TableauDeBord() {
   const manquants = useDonnees<EpiManquant[]>(`/pointages/epi-manquants?${jour}`, ACTUALISATION)
   const signalements = useDonnees<Signalement[]>('/signalements', ACTUALISATION)
 
+  const secours = useDonnees<Secours[]>('/secours', ACTUALISATION)
+
   const nom = nommer(salaries.donnees)
   const compter = (etat: Presence['etat']) => presence.donnees?.filter((p) => p.etat === etat).length ?? '–'
   const nomSite = (salarieId: number) => {
@@ -33,6 +35,9 @@ export function TableauDeBord() {
         <div><dt>En pause</dt><dd>{compter('EN_PAUSE')}</dd></div>
         <div><dt>Écarts du jour</dt><dd>{ecarts.donnees?.length ?? '–'}</dd></div>
         <div><dt>Signalements en cours</dt><dd>{signalements.donnees?.length ?? '–'}</dd></div>
+        {!!secours.donnees?.length && (
+          <div><dt><a href="#pointages">Pointages à vérifier</a></dt><dd>{secours.donnees.length}</dd></div>
+        )}
       </dl>
       <Erreur message={presence.erreur ?? ecarts.erreur ?? manquants.erreur ?? salaries.erreur} />
       <div className="colonnes">

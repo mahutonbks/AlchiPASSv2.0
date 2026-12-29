@@ -99,7 +99,8 @@ Configuration : copier `apps/server/.env.example` en `apps/server/.env`.
   Retour à l'accueil après 30 s sans activité.
 - La puce arrive comme une frappe au clavier (identifiant en hexadécimal puis Entrée), ce que font les lecteurs USB.
   Le pavé numérique fonctionne aussi : chiffres, Entrée, Échap.
-- Sans réseau, la borne se déclare indisponible : le PIN se vérifie sur le serveur.
+- Sans réseau, le casque suffit : la borne garde les pointages et les envoie au retour du réseau. Le serveur les
+  crée s'ils sont cohérents, et les RH les vérifient tous (page Pointages), car aucun PIN n'a été demandé.
 
 ## Migrations
 
@@ -119,5 +120,5 @@ Ne jamais modifier une migration déjà déployée : en ajouter une.
   - [x] Interface admin
   - [x] Application mobile des collecteurs, hors ligne, avec notifications push
   - [x] Interface kiosque
-- [ ] 5. Borne Python avec file d'attente locale
+- [x] 5. Borne Raspberry Pi (`apps/borne`) et mode secours sans réseau
 - [ ] 6. Déploiement et sauvegardes

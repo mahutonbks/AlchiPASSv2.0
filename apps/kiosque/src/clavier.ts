@@ -3,6 +3,8 @@ import { useEffect, useRef } from 'react'
 const UID = /^(?:[0-9A-F]{8}|[0-9A-F]{14}|[0-9A-F]{20})$/
 /** Un lecteur tape bien plus vite qu'une personne : au-delà, c'est une nouvelle saisie. */
 const PAUSE_MAX_MS = 200
+/** Écart entre deux touches qu'une personne n'atteint pas. */
+const RAFALE_MS = 40
 
 /** Caractère de la touche physique, clavier américain. */
 const parPosition = (code: string) => /^(?:Key|Digit|Numpad)([0-9A-Z])$/.exec(code)?.[1] ?? ''
@@ -39,14 +41,25 @@ export function useLecteur(surPuce: (uid: string) => void): void {
   })
 }
 
-/** Touches d'un pavé numérique : '0' à '9', 'Enter', 'Backspace' ou 'Escape'. */
+/**
+ * Touches d'un pavé numérique : '0' à '9', 'Enter', 'Backspace' ou 'Escape'.
+ * Une rafale vient du lecteur : l'ignorer, sinon un casque présenté ici remplirait le PIN ou pointerait.
+ */
 export function useTouches(surTouche: (touche: string) => void): void {
+  const attente = useRef({ le: -Infinity, minuteur: 0 })
+  useEffect(() => () => clearTimeout(attente.current.minuteur), [])
+  const action = useRef(surTouche)
+  useEffect(() => { action.current = surTouche })
   useClavier((e) => {
     if (e.repeat) return
     const chiffre = /^\d$/.test(e.key) ? e.key : /^\d$/.test(parPosition(e.code)) ? parPosition(e.code) : undefined
     const touche = chiffre ?? (['Enter', 'Backspace', 'Escape'].includes(e.key) ? e.key : undefined)
     if (!touche) return
     e.preventDefault() // Entrée activerait aussi le bouton qui a le focus
-    surTouche(touche)
+    const a = attente.current
+    const rafale = e.timeStamp - a.le < RAFALE_MS
+    a.le = e.timeStamp
+    clearTimeout(a.minuteur)
+    if (!rafale) a.minuteur = window.setTimeout(() => action.current(touche), RAFALE_MS)
   })
 }

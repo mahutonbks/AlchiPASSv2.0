@@ -43,19 +43,21 @@ export function creerCasquesService(
     if (repo.badge(uid)) throw new ErreurHttp(409, DOUBLON)
   }
 
-  function porteurActuel(uid: string): Porteur | undefined {
-    const jour = jourParis(horloge())
+  /** Salarié à qui le casque est attribué à cet instant. */
+  function porteurA(uid: string, instant: number): Porteur | undefined {
+    const jour = jourParis(instant)
     const porteur = repo.porteur(uid, jour)
     if (porteur || repo.estAttribue(uid, jour)) return porteur
     // Poste de nuit : l'attribution de la veille vaut jusqu'au départ.
     const veille = repo.porteur(uid, ajouterJours(jour, -1))
-    return veille && pointages.posteOuvert(veille.salarieId) ? veille : undefined
+    return veille && pointages.posteOuvert(veille.salarieId, instant) ? veille : undefined
   }
 
   const compteActif = (id: number) => auth.comptes().find((c) => c.id === id && c.actif)
 
   return {
     casques: repo.casques,
+    porteur: porteurA,
     creer(donnees: DonneesCasque): Casque {
       refuserSiBadge(donnees.uid)
       return { id: avecContraintes(DOUBLON, () => repo.inserer(donnees)), ...donnees }
@@ -98,7 +100,7 @@ export function creerCasquesService(
       const badge = repo.badge(uid)
       const compte = badge && compteActif(badge.accesId)
       if (compte) return { type: 'COMPTE', identifiant: compte.identifiant, role: compte.role }
-      const porteur = porteurActuel(uid)
+      const porteur = porteurA(uid, horloge())
       if (porteur) return { type: 'SALARIE', ...porteur }
       throw new ErreurHttp(404, 'Puce inconnue ou casque non attribué aujourd’hui')
     },

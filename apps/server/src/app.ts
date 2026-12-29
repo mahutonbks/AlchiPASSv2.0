@@ -12,9 +12,11 @@ import { routesPlanning } from './modules/planning/routes.ts'
 import { routesPointages } from './modules/pointages/routes.ts'
 import { routesSalaries, routesSites } from './modules/salaries/routes.ts'
 import { routesSignalements } from './modules/signalements/routes.ts'
+import { routesSecours } from './modules/secours/routes.ts'
 import { creerServices, type Services } from './services.ts'
 
 // Produit par npm run build.
+const SERVICE_WORKER = path.join(import.meta.dirname, '..', '..', 'commun', 'public', 'sw.js')
 const interfaceWeb = (nom: string) => express.static(path.join(import.meta.dirname, '..', '..', nom, 'dist'))
 
 const gererErreur: ErrorRequestHandler = (err, _req, res, next) => {
@@ -33,7 +35,7 @@ const gererErreur: ErrorRequestHandler = (err, _req, res, next) => {
 }
 
 export function creerApp(db: Db, services: Services = creerServices(db)) {
-  const { auth, salaries, pointages, casques, planning, signalements, avis, notifications, push } = services
+  const { auth, salaries, pointages, casques, secours, planning, signalements, avis, notifications, push } = services
   const app = express()
   app.disable('x-powered-by')
   app.use((_req, res, next) => {
@@ -64,11 +66,16 @@ export function creerApp(db: Db, services: Services = creerServices(db)) {
   app.use('/api/salaries', routesSalaries(salaries))
   app.use('/api/pointages', routesPointages(pointages, salaries))
   app.use('/api/casques', routesCasques(casques))
+  app.use('/api/secours', routesSecours(secours))
   app.use('/api/planning', routesPlanning(planning))
   app.use('/api/signalements', routesSignalements(signalements))
   app.use('/api/avis', routesAvis(avis))
   app.use('/api/notifications', routesNotifications(notifications, push))
 
+  // Le même service worker sert deux interfaces ; son adresse fixe celle qu'il gère.
+  app.get(['/mobile/sw.js', '/kiosque/sw.js'], (_req, res) => {
+    res.sendFile(SERVICE_WORKER)
+  })
   app.use('/admin', interfaceWeb('admin'))
   app.use('/mobile', interfaceWeb('mobile'))
   app.use('/kiosque', interfaceWeb('kiosque'))
