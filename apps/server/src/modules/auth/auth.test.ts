@@ -199,3 +199,18 @@ test('doublons, références absentes et corps invalides sont signalés', async 
   assert.equal((await appel('POST', '/connexion')).status, 400)
   assert.equal((await appel('GET', '/moi', { borne: 'faux' })).status, 401)
 })
+
+test('sur une borne, une session de gestion est courte et le reste après changement de mot de passe', async () => {
+  const { cookie: admin, id, jeton } = await preparerBorne()
+  const { enteteCookie, cookie } = await appel('POST', '/connexion', {
+    borne: jeton, corps: { identifiant: 'chef', motDePasse: mdpAdmin },
+  })
+  assert.match(enteteCookie, /Max-Age=300;/)
+  assert.equal((await appel('GET', '/moi', { cookie })).json.borneId, id)
+  const corps = { ancien: mdpAdmin, nouveau: 'une phrase assez longue' }
+  const change = await appel('PUT', '/mot-de-passe', { cookie, corps })
+  assert.match(change.enteteCookie, /Max-Age=300;/)
+  assert.equal((await appel('GET', '/comptes', { cookie: admin })).status, 401)
+  const { json } = await appel('GET', '/comptes', { cookie: change.cookie })
+  assert.deepEqual(json, [{ id: 1, identifiant: 'chef', role: 'ADMIN', actif: true }])
+})

@@ -30,7 +30,7 @@ Configuration : copier `apps/server/.env.example` en `apps/server/.env`.
 
 ## Authentification
 
-- **Gestion** (`ADMIN`, `RH`) : identifiant et mot de passe, session de 12 h.
+- **Gestion** (`ADMIN`, `RH`) : identifiant et mot de passe, session de 12 h (5 min sur une borne).
 - **Salariés** : numéro de salarié et PIN à 6 chiffres tiré au sort, remis par les RH.
   Depuis une borne, session de 5 min ; à distance, collecteurs uniquement, 7 jours.
 - **Bornes** : `Authorization: Bearer <jeton>`, affiché une seule fois à la création, révocable.
@@ -48,6 +48,17 @@ Configuration : copier `apps/server/.env.example` en `apps/server/.env`.
 - Les RH corrigent en annulant, ajoutant ou remplaçant une ligne, avec un motif. Des triggers
   SQL interdisent de modifier ou supprimer un pointage ou une correction.
 
+## Casques RFID et badges
+
+- Chaque jour, les RH attribuent un casque à chaque salarié. De nuit, l'attribution vaut jusqu'au départ.
+- La borne lit la puce (`POST /api/casques/identifier`) pour savoir qui se présente ; le salarié confirme
+  avec son PIN (`POST /api/auth/pin`). La puce seule ne suffit pas : elle se copie et un casque se prête.
+- Un badge ADMIN ou RH désigne un compte ; le mot de passe reste exigé (`POST /api/auth/connexion`).
+  Sur une borne, la session de gestion dure 5 min.
+- Évolution possible : des badges à Secure Element, dont la puce prouve son authenticité par
+  défi-réponse. Cette preuve pourrait alors remplacer le mot de passe à la borne.
+- Un casque ne se supprime pas, il passe à `DEFECTUEUX` ou `INACTIF`.
+
 ## Migrations
 
 `apps/server/src/migrations/NNN_nom.sql`, numérotées sans trou et appliquées au démarrage.
@@ -60,7 +71,8 @@ Ne jamais modifier une migration déjà déployée : en ajouter une.
 - [x] 3. Pointages
 - [ ] 4. Autres modules, kiosque, admin, mobile hors ligne
   - [x] Sites, salariés, contrôle des EPI
-  - [ ] Casques RFID et badges, planning, signalements
+  - [x] Casques RFID et badges de gestion
+  - [ ] Planning, signalements
   - [ ] Interfaces kiosque, admin et mobile hors ligne
 - [ ] 5. Borne Python avec file d'attente locale
 - [ ] 6. Déploiement et sauvegardes

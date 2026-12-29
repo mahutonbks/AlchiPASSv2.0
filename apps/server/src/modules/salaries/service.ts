@@ -24,6 +24,7 @@ export function creerSalariesService(db: Db) {
     },
 
     salaries: repo.salaries,
+    estActif: repo.estActif,
     creer: (donnees: DonneesSalarie): Salarie => ({ id: avecContraintes(() => repo.inserer(donnees)), ...donnees }),
     /** Un salarié ne se supprime pas, il se désactive : ses pointages doivent rester. */
     modifier(id: number, donnees: DonneesSalarie): Salarie {

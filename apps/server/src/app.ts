@@ -5,6 +5,8 @@ import { ErreurHttp } from './core/erreurs.ts'
 import { exigerRole, identifier } from './modules/auth/middleware.ts'
 import { routesAuth, routesConnexion } from './modules/auth/routes.ts'
 import { creerAuthService } from './modules/auth/service.ts'
+import { routesCasques } from './modules/casques/routes.ts'
+import { creerCasquesService } from './modules/casques/service.ts'
 import { routesPointages } from './modules/pointages/routes.ts'
 import { creerPointagesService } from './modules/pointages/service.ts'
 import { routesSalaries, routesSites } from './modules/salaries/routes.ts'
@@ -28,6 +30,8 @@ const gererErreur: ErrorRequestHandler = (err, _req, res, next) => {
 export function creerApp(db: Db) {
   const auth = creerAuthService(db)
   const salaries = creerSalariesService(db)
+  const pointages = creerPointagesService(db)
+  const casques = creerCasquesService(db, { auth, salaries, pointages })
   const app = express()
   app.disable('x-powered-by')
   app.use((_req, res, next) => {
@@ -56,7 +60,8 @@ export function creerApp(db: Db) {
   app.use('/api/auth', routesAuth(auth))
   app.use('/api/sites', routesSites(salaries))
   app.use('/api/salaries', routesSalaries(salaries))
-  app.use('/api/pointages', routesPointages(creerPointagesService(db)))
+  app.use('/api/pointages', routesPointages(pointages))
+  app.use('/api/casques', routesCasques(casques))
 
   app.use((_req, res) => {
     res.status(404).json({ erreur: 'Introuvable' })

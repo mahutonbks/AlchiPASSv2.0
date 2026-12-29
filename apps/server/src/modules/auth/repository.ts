@@ -12,8 +12,9 @@ export type Acces = {
   actif: number
 }
 export type AccesSalarie = Acces & { fonction: Fonction }
+export type Compte = { id: number; identifiant: string; role: RoleCompte; actif: number }
 export type Session =
-  | { acces_id: number; role: RoleCompte }
+  | { acces_id: number; role: RoleCompte; borne_id: number | null }
   | {
       acces_id: number
       role: 'SALARIE'
@@ -31,6 +32,9 @@ export function creerAuthRepository(db: Db) {
     SELECT a.*, s.fonction, a.actif AND s.actif AS actif
     FROM acces a JOIN salaries s ON s.id = a.salarie_id
     WHERE a.salarie_id = ?`)
+  const comptes = db.prepare<[], Compte>(
+    "SELECT id, identifiant, role, actif FROM acces WHERE role <> 'SALARIE' ORDER BY identifiant",
+  )
   const majTentatives = db.prepare('UPDATE acces SET echecs = ?, bloque_jusqua = ? WHERE id = ?')
   const insererCompte = db.prepare('INSERT INTO acces (role, identifiant, secret_hash) VALUES (?, ?, ?)')
   const majSecret = db.prepare(
@@ -70,6 +74,7 @@ export function creerAuthRepository(db: Db) {
     accesParId: (id: number) => accesParId.get(id),
     accesParIdentifiant: (identifiant: string) => accesParIdentifiant.get(identifiant),
     accesParSalarie: (salarieId: number) => accesParSalarie.get(salarieId),
+    comptes: () => comptes.all(),
     majTentatives: (id: number, echecs: number, bloqueJusqua: number) => {
       majTentatives.run(echecs, bloqueJusqua, id)
     },

@@ -37,6 +37,8 @@ export function creerPointagesService(db: Db, horloge: () => number = Date.now) 
     possibles: (salarie: ActeurSalarie): TypePointage[] =>
       suivants(salarie.salarieId, horloge()).filter((type) => autorise(salarie, type)),
 
+    posteOuvert: (salarieId: number): boolean => !suivants(salarieId, horloge()).includes('ARRIVEE'),
+
     pointer: db.transaction((salarie: ActeurSalarie, demande: DemandePointage) => {
       const { type } = demande
       if (!autorise(salarie, type)) throw new ErreurHttp(403, 'Ce pointage se fait sur une borne')

@@ -14,6 +14,7 @@ const DUREE_SESSION = {
   borne: 5 * MINUTE, // appareil partagé
 }
 
+export type ActeurCompte = { role: RoleCompte; accesId: number; borneId: number | null }
 export type ActeurSalarie = {
   role: 'SALARIE'
   accesId: number
@@ -24,7 +25,7 @@ export type ActeurSalarie = {
   borneId: number | null
 }
 export type Acteur =
-  | { role: RoleCompte; accesId: number }
+  | ActeurCompte
   | ActeurSalarie
   | { role: 'BORNE'; borneId: number; siteId: number }
 export type Role = Acteur['role']
@@ -62,10 +63,14 @@ export function creerAuthService(db: Db) {
     return { jeton, dureeMs }
   }
 
+  function ouvrirSessionCompte(accesId: number, borneId: number | null): NouvelleSession {
+    return ouvrirSession(accesId, borneId === null ? DUREE_SESSION.compte : DUREE_SESSION.borne, borneId)
+  }
+
   return {
-    async connecterCompte(identifiant: string, motDePasse: string): Promise<NouvelleSession> {
+    async connecterCompte(identifiant: string, motDePasse: string, borneId: number | null = null): Promise<NouvelleSession> {
       const acces = await verifierAcces(repo.accesParIdentifiant(identifiant), motDePasse)
-      return ouvrirSession(acces.id, DUREE_SESSION.compte)
+      return ouvrirSessionCompte(acces.id, borneId)
     },
 
     /** Hors d'une borne, seuls les collecteurs peuvent se connecter. */
@@ -83,7 +88,7 @@ export function creerAuthService(db: Db) {
     acteurParSession(jeton: string): Acteur | undefined {
       const s = repo.sessionValide(empreinte(jeton), Date.now())
       if (!s) return undefined
-      if (s.role !== 'SALARIE') return { role: s.role, accesId: s.acces_id }
+      if (s.role !== 'SALARIE') return { role: s.role, accesId: s.acces_id, borneId: s.borne_id }
       return {
         role: 'SALARIE',
         accesId: s.acces_id,
@@ -99,11 +104,14 @@ export function creerAuthService(db: Db) {
       return borne && { role: 'BORNE', borneId: borne.id, siteId: borne.site_id }
     },
 
-    async changerMotDePasse(accesId: number, ancien: string, nouveau: string): Promise<NouvelleSession> {
+    async changerMotDePasse(compte: ActeurCompte, ancien: string, nouveau: string): Promise<NouvelleSession> {
+      const { accesId, borneId } = compte
       await verifierAcces(repo.accesParId(accesId), ancien)
       repo.majSecret(accesId, await hacherSecret(nouveau))
-      return ouvrirSession(accesId, DUREE_SESSION.compte)
+      return ouvrirSessionCompte(accesId, borneId)
     },
+
+    comptes: () => repo.comptes().map((c) => ({ ...c, actif: c.actif === 1 })),
 
     async creerCompte(role: RoleCompte, identifiant: string): Promise<{ id: number; motDePasse: string }> {
       const motDePasse = genererJeton(15)
