@@ -42,6 +42,8 @@ function estOuvert(poste: Poste, maintenant: number): boolean {
     && maintenant - poste[0].horodatage <= DUREE_MAX_POSTE
 }
 
+export type PosteResume = ReturnType<typeof resumerPostes>[number]
+
 /** Types acceptés maintenant, d'après les pointages des dernières DUREE_MAX_POSTE. */
 export function typesPossibles(recents: PointageEffectif[], maintenant: number): readonly TypePointage[] {
   const poste = grouper(recents).at(-1)

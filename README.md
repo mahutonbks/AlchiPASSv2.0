@@ -10,6 +10,8 @@ Node 24 ou plus (TypeScript exécuté directement, sans build).
 npm install
 npm run dev        # http://127.0.0.1:3000/api/sante
 npm run creer-admin -- <identifiant>   # crée l'administrateur, ou réinitialise son mot de passe
+npm run build      # interface admin, servie sur http://localhost:3000/admin/
+npm run dev:admin  # interface admin en développement (le serveur doit tourner)
 npm run typecheck
 npm test
 ```
@@ -68,6 +70,15 @@ Configuration : copier `apps/server/.env.example` en `apps/server/.env`.
 - Les motifs d'absence ne sont pas enregistrés : ce sont des données sensibles.
 - Un salarié signale un équipement à remplacer, les RH peuvent le faire pour lui et clôturent la demande.
 
+## Écarts, avis et notifications
+
+- `GET /api/planning/ecarts` compare le planning aux pointages : retard, départ anticipé (au-delà
+  de 5 min), absence, travail hors planning, pointage incohérent.
+- Après son départ, le salarié peut donner un avis (note de 1 à 5 et commentaire), un par poste.
+- Le serveur crée les notifications toutes les 30 s : avant l'arrivée (10 min) et les pauses (5 min), au retour
+  de pause et au départ pour les collecteurs ; demande d'avis pour tous. Les opérateurs n'ont pas de rappel : ils
+  ne se connectent que sur une borne.
+
 ## Migrations
 
 `apps/server/src/migrations/NNN_nom.sql`, numérotées sans trou et appliquées au démarrage.
@@ -82,6 +93,8 @@ Ne jamais modifier une migration déjà déployée : en ajouter une.
   - [x] Sites, salariés, contrôle des EPI
   - [x] Casques RFID et badges de gestion
   - [x] Planning, signalements
-  - [ ] Interfaces kiosque, admin et mobile hors ligne
+  - [x] Avis de fin de journée, écarts avec le planning, notifications dans l'application
+  - [x] Interface admin
+  - [ ] Interfaces kiosque et mobile hors ligne, notifications push sur téléphone
 - [ ] 5. Borne Python avec file d'attente locale
 - [ ] 6. Déploiement et sauvegardes

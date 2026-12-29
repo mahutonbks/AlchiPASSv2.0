@@ -2,18 +2,36 @@ import { ajouterJours } from '../../core/dates.ts'
 import { traduireContrainte, type Db } from '../../core/db.ts'
 import { ErreurHttp } from '../../core/erreurs.ts'
 import type { Periode } from '../../core/periode.ts'
+import type { PointagesService } from '../pointages/service.ts'
+import type { SalariesService } from '../salaries/service.ts'
+import { comparer } from './ecarts.ts'
 import {
   creerPlanningRepository, type Creneau, type DonneesPause, type JourPlanning, type Pause,
 } from './repository.ts'
 
 export type PlanningService = ReturnType<typeof creerPlanningService>
 
-export function creerPlanningService(db: Db) {
+type Dependances = {
+  salaries: Pick<SalariesService, 'salaries'>
+  pointages: Pick<PointagesService, 'postes'>
+}
+
+export function creerPlanningService(
+  db: Db, { salaries, pointages }: Dependances, horloge: () => number = Date.now,
+) {
   const repo = creerPlanningRepository(db)
 
   return {
     tous: ({ du, au }: Periode) => repo.tous(du, au),
     duSalarie: (salarieId: number, { du, au }: Periode) => repo.duSalarie(salarieId, du, au),
+
+    /** Écarts des salariés actifs entre le planning et les pointages. */
+    ecarts(periode: Periode) {
+      const prevus = Map.groupBy(repo.tous(periode.du, periode.au), (p) => p.salarieId)
+      return salaries.salaries().filter((s) => s.actif).flatMap(({ id }) =>
+        comparer(prevus.get(id) ?? [], pointages.postes(id, periode), horloge())
+          .map((ecart) => ({ salarieId: id, ...ecart })))
+    },
 
     /** Remplace la semaine ; creneaux va du lundi au dimanche, null = jour non travaillé. */
     definirSemaine(salarieId: number, lundi: string, creneaux: (Creneau | null)[]): JourPlanning[] {

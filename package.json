@@ -12,7 +12,9 @@
   "scripts": {
     "dev": "npm run dev -w @alchipass/server",
     "creer-admin": "npm run creer-admin -w @alchipass/server --",
-    "typecheck": "tsc -p apps/server",
+    "dev:admin": "npm run dev -w @alchipass/admin",
+    "build": "npm run build -w @alchipass/admin",
+    "typecheck": "tsc -p apps/server && tsc -p apps/admin",
     "test": "npm test -w @alchipass/server"
   },
   "devDependencies": {

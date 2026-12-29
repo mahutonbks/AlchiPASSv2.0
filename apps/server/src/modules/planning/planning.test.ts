@@ -68,6 +68,14 @@ test('planning : droits et validation', async () => {
   const avec = (jour: unknown) => ({ jours: [jour, ...Array(6).fill(null)] })
   assert.equal((await appel(salarie, 'PUT', `/planning/1/${LUNDI}`, vide)).status, 403)
   assert.equal((await appel(salarie, 'GET', `/planning?du=${LUNDI}&au=${LUNDI}`)).status, 403)
+  const jour = `du=${LUNDI}&au=${LUNDI}`
+  for (const chemin of [`/planning/ecarts?${jour}`, `/avis?${jour}`, '/pointages/presence']) {
+    assert.equal((await appel(salarie, 'GET', chemin)).status, 403, chemin)
+    assert.equal((await appel(rh, 'GET', chemin)).status, 200, chemin)
+  }
+  assert.deepEqual((await appel(salarie, 'GET', '/notifications/moi')).json, [])
+  assert.equal((await appel(salarie, 'POST', '/avis/moi', { note: 6 })).status, 400)
+  assert.equal((await appel(salarie, 'POST', '/avis/moi', { note: 5 })).status, 409)
   assert.equal((await appel(rh, 'PUT', '/planning/1/2026-03-10', vide)).status, 400)
   assert.equal((await appel(rh, 'PUT', `/planning/99/${LUNDI}`, avec(POSTE))).status, 404)
   for (const jour of [{ ...POSTE, fin: '08:00' }, { ...POSTE, fin: '24:00' }, { nature: 'TRAVAIL' }]) {

@@ -1,20 +1,21 @@
 import express, { type ErrorRequestHandler } from 'express'
+import path from 'node:path'
 import { ZodError } from 'zod'
 import type { Db } from './core/db.ts'
 import { ErreurHttp } from './core/erreurs.ts'
 import { exigerRole, identifier } from './modules/auth/middleware.ts'
 import { routesAuth, routesConnexion } from './modules/auth/routes.ts'
-import { creerAuthService } from './modules/auth/service.ts'
+import { routesAvis } from './modules/avis/routes.ts'
 import { routesCasques } from './modules/casques/routes.ts'
-import { creerCasquesService } from './modules/casques/service.ts'
+import { routesNotifications } from './modules/notifications/routes.ts'
 import { routesPlanning } from './modules/planning/routes.ts'
-import { creerPlanningService } from './modules/planning/service.ts'
 import { routesPointages } from './modules/pointages/routes.ts'
-import { creerPointagesService } from './modules/pointages/service.ts'
 import { routesSalaries, routesSites } from './modules/salaries/routes.ts'
-import { creerSalariesService } from './modules/salaries/service.ts'
 import { routesSignalements } from './modules/signalements/routes.ts'
-import { creerSignalementsService } from './modules/signalements/service.ts'
+import { creerServices, type Services } from './services.ts'
+
+// Produit par npm run build.
+const INTERFACE_ADMIN = path.join(import.meta.dirname, '..', '..', 'admin', 'dist')
 
 const gererErreur: ErrorRequestHandler = (err, _req, res, next) => {
   if (res.headersSent) return next(err)
@@ -31,11 +32,8 @@ const gererErreur: ErrorRequestHandler = (err, _req, res, next) => {
   res.status(500).json({ erreur: 'Erreur interne' })
 }
 
-export function creerApp(db: Db) {
-  const auth = creerAuthService(db)
-  const salaries = creerSalariesService(db)
-  const pointages = creerPointagesService(db)
-  const casques = creerCasquesService(db, { auth, salaries, pointages })
+export function creerApp(db: Db, services: Services = creerServices(db)) {
+  const { auth, salaries, pointages, casques, planning, signalements, avis, notifications } = services
   const app = express()
   app.disable('x-powered-by')
   app.use((_req, res, next) => {
@@ -64,10 +62,14 @@ export function creerApp(db: Db) {
   app.use('/api/auth', routesAuth(auth))
   app.use('/api/sites', routesSites(salaries))
   app.use('/api/salaries', routesSalaries(salaries))
-  app.use('/api/pointages', routesPointages(pointages))
+  app.use('/api/pointages', routesPointages(pointages, salaries))
   app.use('/api/casques', routesCasques(casques))
-  app.use('/api/planning', routesPlanning(creerPlanningService(db)))
-  app.use('/api/signalements', routesSignalements(creerSignalementsService(db)))
+  app.use('/api/planning', routesPlanning(planning))
+  app.use('/api/signalements', routesSignalements(signalements))
+  app.use('/api/avis', routesAvis(avis))
+  app.use('/api/notifications', routesNotifications(notifications))
+
+  app.use('/admin', express.static(INTERFACE_ADMIN))
 
   app.use((_req, res) => {
     res.status(404).json({ erreur: 'Introuvable' })

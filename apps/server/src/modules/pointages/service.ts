@@ -8,6 +8,7 @@ import {
 } from './postes.ts'
 import { creerPointagesRepository } from './repository.ts'
 
+export type Etat = 'ABSENT' | 'PRESENT' | 'EN_PAUSE'
 export type DemandePointage =
   | { type: 'ARRIVEE' | 'FIN_PAUSE'; epi: Epi }
   | { type: 'DEBUT_PAUSE' | 'DEPART' }
@@ -33,11 +34,29 @@ export function creerPointagesService(db: Db, horloge: () => number = Date.now) 
     return typesPossibles(repo.effectifs(salarieId, maintenant - DUREE_MAX_POSTE, maintenant + 1), maintenant)
   }
 
+  function etat(salarieId: number): Etat {
+    const types = suivants(salarieId, horloge())
+    if (types.includes('ARRIVEE')) return 'ABSENT'
+    return types.includes('FIN_PAUSE') ? 'EN_PAUSE' : 'PRESENT'
+  }
+
   return {
+    etat,
+    /** Jour du dernier poste, s'il s'est terminé il y a moins de 24 h. */
+    jourTermine(salarieId: number): string | undefined {
+      const maintenant = horloge()
+      const poste = resumerPostes(
+        repo.effectifs(salarieId, maintenant - 24 * 3_600_000 - DUREE_MAX_POSTE, maintenant + 1), maintenant,
+      ).at(-1)
+      const dernier = poste?.pointages.at(-1)
+      const termine = dernier?.type === 'DEPART' && maintenant - Date.parse(dernier.horodatage) < 24 * 3_600_000
+      return termine ? poste?.jour : undefined
+    },
+
     possibles: (salarie: ActeurSalarie): TypePointage[] =>
       suivants(salarie.salarieId, horloge()).filter((type) => autorise(salarie, type)),
 
-    posteOuvert: (salarieId: number): boolean => !suivants(salarieId, horloge()).includes('ARRIVEE'),
+    posteOuvert: (salarieId: number): boolean => etat(salarieId) !== 'ABSENT',
 
     pointer: db.transaction((salarie: ActeurSalarie, demande: DemandePointage) => {
       const { type } = demande

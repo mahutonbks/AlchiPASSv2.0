@@ -37,6 +37,9 @@ export function routesPlanning(service: PlanningService): Router {
     res.json(service.tous(periode.parse(req.query)))
   })
   // Avant /:salarieId/:lundi, qui la masquerait.
+  r.get('/ecarts', (req, res) => {
+    res.json(service.ecarts(periode.parse(req.query)))
+  })
   r.put('/pauses/:id', (req, res) => {
     res.json(service.modifierPause(paramsPause.parse(req.params).id, corpsPause.parse(req.body)))
   })

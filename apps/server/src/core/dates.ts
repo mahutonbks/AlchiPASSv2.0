@@ -9,11 +9,20 @@ export function jourParis(ms: number): string {
   return formatJour.format(ms)
 }
 
-/** Instant de minuit à Paris. Le changement d'heure a lieu à 1 h UTC, donc après. */
+function decalageParis(ms: number): number {
+  const [, signe, heures] = /GMT([+-])(\d{2})/.exec(formatDecalage.format(ms)) ?? []
+  return (signe === '-' ? -1 : 1) * Number(heures ?? 0) * 3_600_000
+}
+
+/** Instant correspondant à HH:MM ce jour-là à Paris. */
+export function instantParis(jour: string, heure: string): number {
+  const utc = Date.parse(`${jour}T${heure}:00Z`)
+  // Second calcul : le premier peut tomber de l'autre côté d'un changement d'heure.
+  return utc - decalageParis(utc - decalageParis(utc))
+}
+
 export function debutJourParis(jour: string): number {
-  const minuitUtc = Date.parse(`${jour}T00:00:00Z`)
-  const [, signe, heures] = /GMT([+-])(\d{2})/.exec(formatDecalage.format(minuitUtc)) ?? []
-  return minuitUtc - (signe === '-' ? -1 : 1) * Number(heures ?? 0) * 3_600_000
+  return instantParis(jour, '00:00')
 }
 
 export function ajouterJours(jour: string, n: number): string {

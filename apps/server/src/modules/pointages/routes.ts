@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { champsPeriode, periode, periodeValide } from '../../core/periode.ts'
 import { exigerActeur, exigerRole } from '../auth/middleware.ts'
+import type { SalariesService } from '../salaries/service.ts'
 import { TYPES } from './postes.ts'
 import type { PointagesService } from './service.ts'
 
@@ -26,7 +27,7 @@ const corpsCorrection = z.object({
   }).optional(),
 }).refine((c) => c.annule || c.ajout)
 
-export function routesPointages(service: PointagesService): Router {
+export function routesPointages(service: PointagesService, salaries: Pick<SalariesService, 'salaries'>): Router {
   const r = Router()
   const gestion = exigerRole('ADMIN', 'RH')
 
@@ -47,6 +48,10 @@ export function routesPointages(service: PointagesService): Router {
   r.get('/', gestion, (req, res) => {
     const { salarieId, ...dates } = periodeSalarie.parse(req.query)
     res.json(service.postes(salarieId, dates))
+  })
+
+  r.get('/presence', gestion, (_req, res) => {
+    res.json(salaries.salaries().filter((s) => s.actif).map(({ id }) => ({ salarieId: id, etat: service.etat(id) })))
   })
 
   r.get('/epi-manquants', gestion, (req, res) => {
