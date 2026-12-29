@@ -13,10 +13,12 @@ export class ErreurApi extends Error {
   }
 }
 
-export async function api<T = void>(methode: Methode, chemin: string, corps?: unknown): Promise<T> {
-  const init: RequestInit = { method: methode }
+export async function api<T = void>(
+  methode: Methode, chemin: string, corps?: unknown, entetes?: Record<string, string>,
+): Promise<T> {
+  const init: RequestInit = { method: methode, headers: { ...entetes } }
   if (corps !== undefined) {
-    init.headers = { 'Content-Type': 'application/json' }
+    init.headers = { ...entetes, 'Content-Type': 'application/json' }
     init.body = JSON.stringify(corps)
   }
   let res: Response

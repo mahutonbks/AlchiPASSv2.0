@@ -71,6 +71,7 @@ export function creerApp(db: Db, services: Services = creerServices(db)) {
 
   app.use('/admin', interfaceWeb('admin'))
   app.use('/mobile', interfaceWeb('mobile'))
+  app.use('/kiosque', interfaceWeb('kiosque'))
 
   app.use((_req, res) => {
     res.status(404).json({ erreur: 'Introuvable' })

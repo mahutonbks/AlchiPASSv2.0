@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { messageErreur } from './api.ts'
 
 export function Erreur({ message }: { message: string | undefined }) {
@@ -56,7 +56,8 @@ export function useAction() {
       setEnCours(false)
     }
   }
-  return { erreur, enCours, executer }
+  const effacer = useCallback(() => setErreur(undefined), [])
+  return { erreur, enCours, executer, effacer }
 }
 
 type PropsFormulaire = {

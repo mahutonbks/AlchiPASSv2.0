@@ -23,6 +23,8 @@ const PAGES: [Page, ...Page[]] = [
   { id: 'compte', titre: 'Mon compte', Contenu: MonCompte },
 ]
 
+const DEPUIS_BORNE = 'alchipass.depuis-borne'
+
 const lireAncre = () => window.location.hash.slice(1)
 
 export function App() {
@@ -52,6 +54,12 @@ export function App() {
   }, [])
 
   if (role === undefined) return null
+  // Ouverte depuis une borne : lui rendre l'écran dès la fin de la session.
+  if (role === null && sessionStorage.getItem(DEPUIS_BORNE)) {
+    sessionStorage.removeItem(DEPUIS_BORNE)
+    window.location.replace('/kiosque/')
+    return null
+  }
   if (role === null) return <Connexion connecte={verifier} />
 
   const pages = PAGES.filter((p) => !p.admin || role === 'ADMIN')

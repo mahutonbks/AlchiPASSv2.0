@@ -11,8 +11,8 @@ npm install
 npm run dev        # http://127.0.0.1:3000/api/sante
 npm run creer-admin -- <identifiant>   # crée l'administrateur, ou réinitialise son mot de passe
 npm run demo       # simulation : sites réels, 8 salariés fictifs, 2 semaines de pointages (base sans salarié)
-npm run build      # interfaces, servies sur http://localhost:3000/admin/ et /mobile/
-npm run dev:admin  # ou dev:mobile : interface en développement (le serveur doit tourner)
+npm run build      # interfaces, servies sur http://localhost:3000/admin/, /mobile/ et /kiosque/
+npm run dev:admin  # ou dev:mobile, dev:kiosque : interface en développement (le serveur doit tourner)
 npm run typecheck
 npm test
 ```
@@ -91,6 +91,16 @@ Configuration : copier `apps/server/.env.example` en `apps/server/.env`.
   ajoutée à l'écran d'accueil. Les messages passent, chiffrés, par Google, Apple ou Mozilla.
 - `apps/commun` contient le code partagé par les interfaces.
 
+## Kiosque
+
+- Page `/kiosque/`, affichée en plein écran par la borne. À l'installation, y coller le jeton créé dans
+  Administration, Configuration, Bornes.
+- Casque ou badge, puis PIN ou mot de passe, action, EPI. Sans casque : numéro de salarié et PIN.
+  Retour à l'accueil après 30 s sans activité.
+- La puce arrive comme une frappe au clavier (identifiant en hexadécimal puis Entrée), ce que font les lecteurs USB.
+  Le pavé numérique fonctionne aussi : chiffres, Entrée, Échap.
+- Sans réseau, la borne se déclare indisponible : le PIN se vérifie sur le serveur.
+
 ## Migrations
 
 `apps/server/src/migrations/NNN_nom.sql`, numérotées sans trou et appliquées au démarrage.
@@ -101,13 +111,13 @@ Ne jamais modifier une migration déjà déployée : en ajouter une.
 - [x] 1. Socle : serveur, migrations, tests, CI
 - [x] 2. Auth : sessions, rôles, PIN, jetons de borne
 - [x] 3. Pointages
-- [ ] 4. Autres modules, kiosque, admin, mobile hors ligne
+- [x] 4. Autres modules, kiosque, admin, mobile hors ligne
   - [x] Sites, salariés, contrôle des EPI
   - [x] Casques RFID et badges de gestion
   - [x] Planning, signalements
   - [x] Avis de fin de journée, écarts avec le planning, notifications dans l'application
   - [x] Interface admin
   - [x] Application mobile des collecteurs, hors ligne, avec notifications push
-  - [ ] Interface kiosque
+  - [x] Interface kiosque
 - [ ] 5. Borne Python avec file d'attente locale
 - [ ] 6. Déploiement et sauvegardes
