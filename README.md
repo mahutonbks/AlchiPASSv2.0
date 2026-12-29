@@ -59,6 +59,15 @@ Configuration : copier `apps/server/.env.example` en `apps/server/.env`.
   défi-réponse. Cette preuve pourrait alors remplacer le mot de passe à la borne.
 - Un casque ne se supprime pas, il passe à `DEFECTUEUX` ou `INACTIF`.
 
+## Planning et signalements
+
+- Le planning est daté : chaque semaine se remplit à part, les précédentes restent consultables.
+  Un jour est travaillé (avec horaires, la fin pouvant tomber le lendemain), en congé ou en absence.
+- Copier une semaine reprend les horaires des salariés actifs, sans les congés et sans écraser
+  les jours déjà remplis.
+- Les motifs d'absence ne sont pas enregistrés : ce sont des données sensibles.
+- Un salarié signale un équipement à remplacer, les RH peuvent le faire pour lui et clôturent la demande.
+
 ## Migrations
 
 `apps/server/src/migrations/NNN_nom.sql`, numérotées sans trou et appliquées au démarrage.
@@ -72,7 +81,7 @@ Ne jamais modifier une migration déjà déployée : en ajouter une.
 - [ ] 4. Autres modules, kiosque, admin, mobile hors ligne
   - [x] Sites, salariés, contrôle des EPI
   - [x] Casques RFID et badges de gestion
-  - [ ] Planning, signalements
+  - [x] Planning, signalements
   - [ ] Interfaces kiosque, admin et mobile hors ligne
 - [ ] 5. Borne Python avec file d'attente locale
 - [ ] 6. Déploiement et sauvegardes

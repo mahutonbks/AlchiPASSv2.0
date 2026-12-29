@@ -7,10 +7,14 @@ import { routesAuth, routesConnexion } from './modules/auth/routes.ts'
 import { creerAuthService } from './modules/auth/service.ts'
 import { routesCasques } from './modules/casques/routes.ts'
 import { creerCasquesService } from './modules/casques/service.ts'
+import { routesPlanning } from './modules/planning/routes.ts'
+import { creerPlanningService } from './modules/planning/service.ts'
 import { routesPointages } from './modules/pointages/routes.ts'
 import { creerPointagesService } from './modules/pointages/service.ts'
 import { routesSalaries, routesSites } from './modules/salaries/routes.ts'
 import { creerSalariesService } from './modules/salaries/service.ts'
+import { routesSignalements } from './modules/signalements/routes.ts'
+import { creerSignalementsService } from './modules/signalements/service.ts'
 
 const gererErreur: ErrorRequestHandler = (err, _req, res, next) => {
   if (res.headersSent) return next(err)
@@ -62,6 +66,8 @@ export function creerApp(db: Db) {
   app.use('/api/salaries', routesSalaries(salaries))
   app.use('/api/pointages', routesPointages(pointages))
   app.use('/api/casques', routesCasques(casques))
+  app.use('/api/planning', routesPlanning(creerPlanningService(db)))
+  app.use('/api/signalements', routesSignalements(creerSignalementsService(db)))
 
   app.use((_req, res) => {
     res.status(404).json({ erreur: 'Introuvable' })

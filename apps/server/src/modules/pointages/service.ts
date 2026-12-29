@@ -1,13 +1,13 @@
 import { ajouterJours, debutJourParis } from '../../core/dates.ts'
 import { traduireContrainte, type Db } from '../../core/db.ts'
 import { ErreurHttp } from '../../core/erreurs.ts'
+import type { Periode } from '../../core/periode.ts'
 import type { ActeurSalarie } from '../auth/service.ts'
 import {
   DUREE_MAX_POSTE, resumerPostes, typesPossibles, type Epi, type PointageEffectif, type TypePointage,
 } from './postes.ts'
 import { creerPointagesRepository } from './repository.ts'
 
-export type Periode = { du: string; au: string }
 export type DemandePointage =
   | { type: 'ARRIVEE' | 'FIN_PAUSE'; epi: Epi }
   | { type: 'DEBUT_PAUSE' | 'DEPART' }

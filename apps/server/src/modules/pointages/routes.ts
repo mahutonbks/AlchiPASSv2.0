@@ -1,19 +1,13 @@
 import { Router } from 'express'
 import { z } from 'zod'
+import { champsPeriode, periode, periodeValide } from '../../core/periode.ts'
 import { exigerActeur, exigerRole } from '../auth/middleware.ts'
 import { TYPES } from './postes.ts'
 import type { PointagesService } from './service.ts'
 
-const JOURS_MAX = 62
 const type = z.enum(TYPES)
 const id = z.number().int().positive()
 
-const champsPeriode = { du: z.iso.date(), au: z.iso.date() }
-const periodeValide = ({ du, au }: { du: string; au: string }) => {
-  const jours = (Date.parse(au) - Date.parse(du)) / 86_400_000
-  return jours >= 0 && jours < JOURS_MAX
-}
-const periode = z.object(champsPeriode).refine(periodeValide)
 const periodeSalarie = z.object({ ...champsPeriode, salarieId: z.coerce.number().int().positive() })
   .refine(periodeValide)
 
